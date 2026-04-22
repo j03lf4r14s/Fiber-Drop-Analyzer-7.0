@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fiber Network Drop Analyzer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg:        #0c0c0f;
+  --surface:   #111116;
+  --card:      #16161d;
+  --card2:     #1c1c25;
+  --border:    #222230;
+  --border2:   #2c2c3e;
+  --red:       #e5323f;
+  --red2:      #b02030;
+  --red-dim:   rgba(229,50,63,0.09);
+  --red-glow:  rgba(229,50,63,0.22);
+  --amber:     #f59e0b;
+  --green:     #34d399;
+  --green-dim: rgba(52,211,153,0.1);
+  --text:      #b8bcc8;
+  --text-dim:  #50526a;
+  --text-bright:#eceef5;
+  --mono: 'JetBrains Mono', monospace;
+  --head: 'Oxanium', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* scanlines */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.06) 3px,rgba(0,0,0,0.06) 4px);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── Header ── */
+header {
+  position: relative;
+  padding: 0 40px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border2);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+header::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--red2) 40%, var(--red) 50%, var(--red2) 60%, transparent 100%);
+  opacity: 0.7;
+}
+
+.header-scan {
+  position: absolute;
+  top: 0; left: -60%;
+  width: 35%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(229,50,63,0.04), transparent);
+  animation: scan 7s ease-in-out infinite;
+}
+
+@keyframes scan {
+  0%   { left: -35%; }
+  100% { left: 135%; }
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 1;
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  border: 1px solid var(--red2);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+  background: var(--red-dim);
+  box-shadow: 0 0 14px var(--red-glow);
+  flex-shrink: 0;
+}
+
+.logo h1 {
+  font-family: var(--head);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-bright);
+}
+
+.logo h1 span { color: var(--red); }
+
+.header-right {
+  margin-left: auto;
+  display: flex; align-items: center;
+  gap: 24px; z-index: 1;
+}
+
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  display: inline-block; margin-right: 6px;
+  animation: blink 2.4s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%,100% { opacity:1; box-shadow:0 0 8px var(--green); }
+  50%      { opacity:.45; box-shadow:0 0 3px var(--green); }
+}
+
+.status-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.clock {
+  font-size: 13px;
+  color: var(--text);
+  letter-spacing: 0.06em;
+  background: var(--card2);
+  border: 1px solid var(--border2);
+  padding: 4px 12px;
+  border-radius: 6px;
+}
+
+/* ── Layout ── */
+.container {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 28px 40px;
+  display: flex; flex-direction: column;
+  gap: 20px;
+}
+
+/* ── Card base ── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border2), transparent);
+}
+
+.section-title {
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 18px;
+  display: flex; align-items: center; gap: 10px;
+}
+
+.section-title::before {
+  content: '';
+  width: 3px; height: 14px;
+  background: var(--red);
+  border-radius: 2px;
+  box-shadow: 0 0 8px var(--red-glow);
+}
+
+.section-title::after {
+  content: '';
+  flex: 1; height: 1px;
+  background: linear-gradient(90deg, var(--border2), transparent);
+}
+
+/* ── Upload ── */
+.upload-zone {
+  border: 1.5px dashed var(--border2);
+  border-radius: 10px;
+  padding: 44px 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .3s ease;
+  background: var(--surface);
+}
+
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--red2);
+  background: var(--red-dim);
+  box-shadow: 0 0 32px rgba(229,50,63,0.07), inset 0 0 24px rgba(229,50,63,0.04);
+}
+
+.upload-zone:hover .upload-icon { transform: translateY(-4px); color: var(--red); }
+
+.upload-icon {
+  font-size: 36px;
+  display: block; margin-bottom: 14px;
+  transition: all .3s ease;
+  color: var(--text-dim);
+}
+
+.upload-title {
+  font-family: var(--head);
+  font-size: 14px; font-weight: 600;
+  color: var(--text-bright); margin-bottom: 6px;
+}
+
+.upload-sub {
+  font-size: 11px; color: var(--text-dim);
+  letter-spacing: 0.06em;
+}
+
+.upload-btn {
+  display: inline-block; margin-top: 18px;
+  padding: 9px 26px;
+  background: var(--red-dim);
+  border: 1px solid var(--red2);
+  border-radius: 7px;
+  color: var(--red); font-family: var(--mono);
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  cursor: pointer; transition: all .25s ease;
+}
+
+.upload-btn:hover {
+  background: rgba(229,50,63,0.16);
+  box-shadow: 0 0 16px var(--red-glow);
+}
+
+input[type="file"] { display: none; }
+
+/* ── Stats ── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 20px 22px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .3s, box-shadow .3s;
+}
+
+.stat-card:hover {
+  border-color: var(--red2);
+  box-shadow: 0 0 20px rgba(229,50,63,0.08);
+}
+
+.stat-label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+
+.stat-value {
+  font-family: var(--head);
+  font-size: 38px; font-weight: 800;
+  color: var(--text-bright);
+  line-height: 1; letter-spacing: -0.02em;
+}
+
+.stat-value.danger  { color: var(--red); text-shadow: 0 0 20px rgba(229,50,63,0.4); }
+.stat-value.highlight { color: var(--amber); }
+
+.stat-icon {
+  position: absolute; right: 18px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 28px; opacity: 0.1;
+}
+
+/* ── Results grid ── */
+.results-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+/* ── Region block ── */
+.region-block {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.region-header {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  justify-content: space-between;
+  background: var(--card2);
+}
+
+.region-name {
+  font-family: var(--head);
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-bright);
+  display: flex; align-items: center; gap: 8px;
+}
+
+.region-count {
+  font-size: 10px; color: var(--text-dim);
+  background: var(--border);
+  padding: 3px 10px; border-radius: 20px;
+  letter-spacing: 0.05em;
+}
+
+.region-body {
+  padding: 12px;
+  max-height: 680px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+
+@media (max-width: 900px) {
+  .region-body { grid-template-columns: 1fr; }
+}
+
+.region-body::-webkit-scrollbar { width: 4px; }
+.region-body::-webkit-scrollbar-track { background: transparent; }
+.region-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ── Outage card ── */
+.outage-card {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  margin-bottom: 0;
+  overflow: hidden;
+  animation: fadeIn .35s ease forwards;
+  transition: border-color .25s;
+}
+
+.outage-card:hover { border-color: rgba(229,50,63,0.35); }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.outage-header {
+  padding: 10px 14px;
+  display: flex; align-items: center;
+  gap: 8px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  background: var(--card2);
+}
+
+.outage-olt {
+  font-size: 11px; font-weight: 600;
+  color: var(--red); letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.outage-caixa {
+  font-size: 11px; color: var(--text-dim);
+  letter-spacing: 0.04em;
+}
+
+.divider-dot {
+  width: 3px; height: 3px;
+  border-radius: 50%; background: var(--border2);
+}
+
+.outage-badge {
+  margin-left: auto;
+  padding: 2px 9px; border-radius: 20px;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.05em;
+  background: rgba(229,50,63,0.12);
+  border: 1px solid rgba(229,50,63,0.3);
+  color: var(--red);
+}
+
+.outage-badge.low {
+  background: rgba(245,158,11,0.1);
+  border-color: rgba(245,158,11,0.3);
+  color: var(--amber);
+}
+
+.outage-badge.ok {
+  background: var(--green-dim);
+  border-color: rgba(52,211,153,0.3);
+  color: var(--green);
+}
+
+.impact-bar-wrap {
+  height: 2px; background: var(--border);
+}
+
+.impact-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--red), var(--amber));
+  transition: width .6s ease;
+}
+
+/* ── Table ── */
+.clients-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 12px;
+}
+
+.clients-table th {
+  padding: 7px 14px;
+  text-align: left;
+  color: var(--text-dim);
+  font-size: 10px;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  font-weight: 500;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.clients-table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.clients-table tr:last-child td { border-bottom: none; }
+
+.clients-table tr:hover td {
+  background: rgba(229,50,63,0.04);
+}
+
+.client-name { color: var(--text-bright); font-weight: 500; }
+
+.client-addr a {
+  color: var(--text-dim); text-decoration: none;
+  font-size: 11px; transition: color .2s;
+}
+
+.client-addr a:hover { color: var(--red); }
+
+.client-time { color: var(--text-dim); font-size: 11px; white-space: nowrap; }
+
+/* ── Copy btn ── */
+.copy-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px;
+  font-size: 11px;
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--text-dim);
+  border-radius: 4px; cursor: pointer;
+  margin-left: 5px; transition: all .2s ease;
+  vertical-align: middle;
+}
+
+.copy-btn:hover {
+  border-color: var(--red2);
+  color: var(--red);
+  background: var(--red-dim);
+}
+
+/* ── Empty / alerts ── */
+.empty-state {
+  text-align: center; padding: 36px 20px;
+  color: var(--text-dim); font-size: 12px;
+  letter-spacing: 0.07em; grid-column: 1 / -1;
+}
+
+.empty-icon {
+  font-size: 28px; display: block;
+  margin-bottom: 10px; opacity: 0.3;
+}
+
+.alert-banner {
+  background: rgba(229,50,63,0.08);
+  border: 1px solid rgba(229,50,63,0.2);
+  border-radius: 7px; padding: 12px 16px;
+  font-size: 12px; color: var(--red);
+  display: flex; align-items: center; gap: 10px;
+  grid-column: 1 / -1;
+}
+
+/* ── Loading bar ── */
+.loading-bar {
+  display: none; height: 2px; margin-top: 16px;
+  background: linear-gradient(90deg, var(--red2), var(--red));
+  border-radius: 2px;
+  animation: loadbar 1.2s ease infinite;
+}
+
+@keyframes loadbar {
+  0%   { opacity:1; transform:scaleX(.05) translateX(-900%); }
+  50%  { opacity:1; }
+  100% { opacity:.3; transform:scaleX(.5) translateX(100%); }
+}
+
+/* ── Causa badges ── */
+.causa-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 5px;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  margin-left: 4px;
+}
+.causa-sinal   { background: rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); color:#f59e0b; }
+.causa-fibra   { background: rgba(229,50,63,0.12);  border:1px solid rgba(229,50,63,0.3);  color:#e5323f; }
+.causa-energia { background: rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.3); color:#818cf8; }
+.causa-outro   { background: rgba(100,100,120,0.12);border:1px solid rgba(100,100,120,0.3);color:#888; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .container { padding: 14px; }
+  header { padding: 0 18px; }
+  .header-right { display: none; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="header-scan"></div>
+
+  <div class="logo">
+    <div class="logo-icon">📡</div>
+    <h1>Fiber <span>Drop</span> Analyzer</h1>
+  </div>
+
+  <div class="header-right">
+    <div class="status-label">
+      <span class="status-dot"></span>Sistema Online
+    </div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Upload -->
+  <div class="card">
+    <div class="section-title">▸ Importar Dados</div>
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon">⬆</span>
+      <div class="upload-title">Arraste o arquivo aqui</div>
+      <div class="upload-sub">Formatos aceitos: .xlsx · .csv</div>
+      <label for="fileInput" class="upload-btn">Selecionar arquivo</label>
+      <input type="file" id="fileInput" accept=".xlsx,.csv">
+    </div>
+    <div class="loading-bar" id="loadingBar"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="card">
+    <div class="section-title">▸ Resumo da Análise</div>
+    <div class="stats-grid">
+
+      <div class="stat-card">
+        <div class="stat-label">Quedas detectadas</div>
+        <div class="stat-value danger" id="qtdQuedas">—</div>
+        <div class="stat-icon">⚡</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Clientes afetados</div>
+        <div class="stat-value highlight" id="clientesAfetados">—</div>
+        <div class="stat-icon">👥</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">OLTs afetadas</div>
+        <div class="stat-value" id="oltAfetadas">—</div>
+        <div class="stat-icon">🖧</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Arquivo carregado</div>
+        <div id="fileName" style="font-size:13px;color:var(--text-dim);margin-top:8px;word-break:break-all;">—</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="card" id="resultsCard" style="display:none">
+    <div class="section-title">▸ Resultado por Região</div>
+    <div class="results-grid">
+
+<div class="region-block">
+        <div class="region-header">
+          <div class="region-name">📍 FO</div>
+          <div class="region-count" id="cntFO">0 quedas</div>
+        </div>
+        <div class="region-body" id="grupoFO">
+          <div class="empty-state"><span class="empty-icon">✓</span>Sem ocorrências</div>
+        </div>
+      </div>
+
+
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+
+// ─── Clock ───
+function updateClock() {
+  document.getElementById("clock").textContent =
+    new Date().toLocaleTimeString("pt-BR");
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ─── Drag & Drop ───
+const zone = document.getElementById("uploadZone");
+zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("drag-over"); });
+zone.addEventListener("dragleave", () => zone.classList.remove("drag-over"));
+zone.addEventListener("drop", e => {
+  e.preventDefault();
+  zone.classList.remove("drag-over");
+  const f = e.dataTransfer.files[0];
+  if (f) processFile(f);
+});
+
+// ─── File input ───
+document.getElementById("fileInput").addEventListener("change", e => {
+  if (e.target.files[0]) processFile(e.target.files[0]);
+});
+
+function processFile(file) {
+  document.getElementById("fileName").textContent = file.name;
+  const lb = document.getElementById("loadingBar");
+  lb.style.display = "block";
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const wb = XLSX.read(ev.target.result, { type: "array" });
+    const sh = wb.Sheets[wb.SheetNames[0]];
+    const dados = XLSX.utils.sheet_to_json(sh, { defval: "" });
+    lb.style.display = "none";
+    analisar(dados);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ─── Copy ───
+function copiar(txt, btn) {
+  navigator.clipboard.writeText(txt);
+  const orig = btn.innerHTML;
+  btn.innerHTML = "✓";
+  btn.style.color = "var(--green)";
+  btn.style.borderColor = "var(--green)";
+  setTimeout(() => {
+    btn.innerHTML = orig;
+    btn.style.color = "";
+    btn.style.borderColor = "";
+  }, 1200);
+}
+
+// ─── Region detection ───
+function identificarGrupoCaixa(caixa) {
+  return "FO";
+}
+
+// ─── Causa mapping ───
+function traduzirCausa(causa) {
+  if (!causa) return null;
+  const c = causa.toLowerCase().trim();
+  if (c.includes('signal-degrade'))  return { label: 'Degradação de sinal', icon: '📶', cls: 'causa-sinal' };
+  if (c.includes('ploam-inactive'))  return { label: 'Perda de sinal de fibra', icon: '🔌', cls: 'causa-fibra' };
+  if (c.includes('dying-gasp'))      return { label: 'Queda de energia', icon: '⚡', cls: 'causa-energia' };
+  return { label: causa, icon: '❓', cls: 'causa-outro' };
+}
+
+// ─── Counter animation ───
+function animateCount(el, target) {
+  const dur = 600;
+  const start = performance.now();
+  el.style.transition = "none";
+  const update = now => {
+    const p = Math.min((now - start) / dur, 1);
+    el.textContent = Math.round(p * target);
+    if (p < 1) requestAnimationFrame(update);
+    else el.textContent = target;
+  };
+  requestAnimationFrame(update);
+}
+
+// ─── Main analysis ───
+function analisar(dados) {
+
+  const ids = ["grupoFO"];
+  ids.forEach(id => {
+    document.getElementById(id).innerHTML =
+      '<div class="empty-state"><span class="empty-icon">✓</span>Sem ocorrências</div>';
+  });
+  ["cntFO"].forEach(id =>
+    document.getElementById(id).textContent = "0 quedas"
+  );
+
+  const grupos = {};
+
+  dados.forEach(l => {
+    const cliente = l["Cliente"]?.trim();
+    const olt     = l["Transmissor"]?.trim();
+    const caixa   = l["Caixa de atendimento"]?.trim();
+    let raw       = l["Última conexão final"];
+
+    if (!cliente || !olt || !caixa || !raw) return;
+
+    let data;
+    if (typeof raw === "number") {
+      const d = XLSX.SSF.parse_date_code(raw);
+      data = new Date(d.y, d.m - 1, d.d, d.H, d.M, d.S);
+    } else {
+      data = new Date(raw.replace(/\./g, ":"));
+    }
+    if (isNaN(data)) return;
+
+    const endereco = l["Endereco"]
+      ? `${l["Endereco"]} ${l["Numero"] || ""} - ${l["Bairro"] || ""}`
+      : "Sem endereço";
+
+    const chave = `${olt}|${caixa}`;
+    if (!grupos[chave]) grupos[chave] = [];
+    const causaRaw = l["Causa da última queda"]?.trim() || "";
+    grupos[chave].push({ cliente, data, olt, caixa, endereco, causaRaw });
+  });
+
+  const resultado = [];
+  const limite = 15;
+  const minimo = 2;
+
+  for (const k in grupos) {
+    const lista = grupos[k].sort((a, b) => a.data - b.data);
+    for (let i = 0; i < lista.length; i++) {
+      const bloco = [lista[i]];
+      for (let j = i + 1; j < lista.length; j++) {
+        if ((lista[j].data - lista[i].data) / 60000 <= limite) bloco.push(lista[j]);
+      }
+      if (bloco.length >= minimo) {
+        resultado.push({ olt: lista[i].olt, caixa: lista[i].caixa, clientes: bloco });
+        break;
+      }
+    }
+  }
+
+  document.getElementById("resultsCard").style.display = resultado.length ? "block" : "none";
+
+  if (!resultado.length) {
+    animateCount(document.getElementById("qtdQuedas"), 0);
+    animateCount(document.getElementById("clientesAfetados"), 0);
+    animateCount(document.getElementById("oltAfetadas"), 0);
+    document.getElementById("grupoFO").innerHTML =
+      '<div class="alert-banner">⚠ Nenhum padrão de queda detectado no arquivo.</div>';
+    document.getElementById("resultsCard").style.display = "block";
+    return;
+  }
+
+  let totalClientes = 0;
+  const olts = new Set();
+  resultado.forEach(g => { totalClientes += g.clientes.length; olts.add(g.olt); });
+
+  animateCount(document.getElementById("qtdQuedas"), resultado.length);
+  animateCount(document.getElementById("clientesAfetados"), totalClientes);
+  animateCount(document.getElementById("oltAfetadas"), olts.size);
+
+  // Count per region
+  const contadores = { FO: 0 };
+  const htmlParts = { FO: "" };
+  const maxClientes = Math.max(...resultado.map(g => g.clientes.length));
+
+  resultado.forEach((g, idx) => {
+    const grupo = identificarGrupoCaixa(g.caixa);
+    contadores[grupo]++;
+
+    const pct = Math.min((g.clientes.length / maxClientes) * 100, 100);
+    const badgeClass = g.clientes.length >= 5 ? "" : g.clientes.length >= 3 ? "low" : "ok";
+    const badgeLabel = `${g.clientes.length} clientes`;
+
+    let rows = "";
+    g.clientes.forEach(c => {
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.endereco)}`;
+      const safeCliente = c.cliente.replace(/'/g, "\\'");
+      const safeEnd = c.endereco.replace(/'/g, "\\'");
+      rows += `
+        <tr>
+          <td>
+            <span class="client-name">${c.cliente}</span>
+            <button class="copy-btn" onclick="copiar('${safeCliente}',this)" title="Copiar">⧉</button>
+          </td>
+          <td class="client-addr">
+            <a href="${mapsUrl}" target="_blank">📍 ${c.endereco}</a>
+            <button class="copy-btn" onclick="copiar('${safeEnd}',this)" title="Copiar">⧉</button>
+          </td>
+          <td class="client-time">${c.data.toLocaleString("pt-BR")}</td>
+        </tr>`;
+    });
+
+    const caixaSafe = g.caixa.replace(/'/g, "\'");
+
+
+
+    htmlParts[grupo] += `
+      <div class="outage-card" style="animation-delay:${idx * 60}ms">
+        <div class="outage-header">
+          <span class="outage-olt">${g.olt}</span>
+          <div class="divider-dot"></div>
+          <span class="outage-caixa">Caixa ${g.caixa}</span>
+          <button class="copy-btn" onclick="copiar('${caixaSafe}',this)" title="Copiar caixa">⧉</button>
+          <span class="outage-badge ${badgeClass}">${badgeLabel}</span>
+        </div>
+        <div class="impact-bar-wrap">
+          <div class="impact-bar-fill" style="width:${pct}%"></div>
+        </div>
+        <table class="clients-table">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Endereço</th>
+              <th>Última conexão</th>
+              <th>Causa</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  });
+
+  const destinos = { FO: "grupoFO" };
+  const cntIds = { FO: "cntFO" };
+
+  for (const [grupo, html] of Object.entries(htmlParts)) {
+    const el = document.getElementById(destinos[grupo]);
+    el.innerHTML = html ||
+      '<div class="empty-state"><span class="empty-icon">✓</span>Sem ocorrências</div>';
+    document.getElementById(cntIds[grupo]).textContent =
+      `${contadores[grupo]} queda${contadores[grupo] !== 1 ? "s" : ""}`;
+  }
+}
+
+</script>
+</body>
+</html>
