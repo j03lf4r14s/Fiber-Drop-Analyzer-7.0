@@ -29,6 +29,31 @@
   --head: 'Oxanium', sans-serif;
 }
 
+[data-theme="light"] {
+  --bg:        #f2f2f5;
+  --surface:   #ffffff;
+  --card:      #ffffff;
+  --card2:     #f6f6f9;
+  --border:    #e2e2ea;
+  --border2:   #d5d5e0;
+  --red:       #d1202f;
+  --red2:      #b02030;
+  --red-dim:   rgba(209,32,47,0.07);
+  --red-glow:  rgba(209,32,47,0.18);
+  --amber:     #b8770a;
+  --green:     #1f9d6e;
+  --green-dim: rgba(31,157,110,0.1);
+  --text:      #40414d;
+  --text-dim:  #8a8b9a;
+  --text-bright:#16161d;
+}
+
+[data-theme="light"] body::before { opacity: 0.4; }
+
+[data-theme="light"] .clients-table tr:hover td {
+  background: rgba(209,32,47,0.05);
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
@@ -37,6 +62,7 @@ body {
   font-family: var(--mono);
   min-height: 100vh;
   overflow-x: hidden;
+  transition: background .3s ease, color .3s ease;
 }
 
 /* scanlines */
@@ -59,6 +85,7 @@ header {
   border-bottom: 1px solid var(--border2);
   background: var(--surface);
   overflow: hidden;
+  transition: background .3s ease, border-color .3s ease;
 }
 
 header::after {
@@ -116,7 +143,7 @@ header::after {
 .header-right {
   margin-left: auto;
   display: flex; align-items: center;
-  gap: 24px; z-index: 1;
+  gap: 18px; z-index: 1;
 }
 
 .status-dot {
@@ -150,6 +177,40 @@ header::after {
   border-radius: 6px;
 }
 
+/* ── Theme toggle ── */
+.theme-toggle {
+  display: flex; align-items: center;
+  width: 52px; height: 26px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+  background: var(--card2);
+  cursor: pointer;
+  position: relative;
+  transition: all .25s ease;
+  flex-shrink: 0;
+}
+
+.theme-toggle:hover {
+  border-color: var(--red2);
+  box-shadow: 0 0 12px var(--red-glow);
+}
+
+.theme-toggle .knob {
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--red-dim);
+  border: 1px solid var(--red2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  transition: transform .3s ease, background .3s ease;
+}
+
+[data-theme="light"] .theme-toggle .knob {
+  transform: translateX(26px);
+}
+
 /* ── Layout ── */
 .container {
   max-width: 1480px;
@@ -167,6 +228,7 @@ header::after {
   padding: 24px;
   position: relative;
   overflow: hidden;
+  transition: background .3s ease, border-color .3s ease;
 }
 
 .card::before {
@@ -272,7 +334,7 @@ input[type="file"] { display: none; }
   padding: 20px 22px;
   position: relative;
   overflow: hidden;
-  transition: border-color .3s, box-shadow .3s;
+  transition: border-color .3s, box-shadow .3s, background .3s;
 }
 
 .stat-card:hover {
@@ -317,6 +379,7 @@ input[type="file"] { display: none; }
   border: 1px solid var(--border2);
   border-radius: 10px;
   overflow: hidden;
+  transition: background .3s ease, border-color .3s ease;
 }
 
 .region-header {
@@ -368,7 +431,7 @@ input[type="file"] { display: none; }
   margin-bottom: 0;
   overflow: hidden;
   animation: fadeIn .35s ease forwards;
-  transition: border-color .25s;
+  transition: border-color .25s, background .3s ease;
 }
 
 .outage-card:hover { border-color: rgba(229,50,63,0.35); }
@@ -550,7 +613,7 @@ input[type="file"] { display: none; }
 @media (max-width: 768px) {
   .container { padding: 14px; }
   header { padding: 0 18px; }
-  .header-right { display: none; }
+  .status-label, .clock { display: none; }
 }
 </style>
 </head>
@@ -570,6 +633,9 @@ input[type="file"] { display: none; }
       <span class="status-dot"></span>Sistema Online
     </div>
     <div class="clock" id="clock">--:--:--</div>
+    <div class="theme-toggle" id="themeToggle" title="Alternar dia/noite">
+      <div class="knob" id="themeKnob">🌙</div>
+    </div>
   </div>
 </header>
 
@@ -642,6 +708,38 @@ input[type="file"] { display: none; }
 </div>
 
 <script>
+
+// ─── Theme (dia/noite) ───
+const THEME_KEY = "fiberDropAnalyzerTheme";
+
+function applyTheme(theme) {
+  if (theme === "light") {
+    document.documentElement.setAttribute("data-theme", "light");
+    document.getElementById("themeKnob").textContent = "☀";
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+    document.getElementById("themeKnob").textContent = "🌙";
+  }
+}
+
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+  if (!saved) {
+    saved = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+      ? "light" : "dark";
+  }
+  applyTheme(saved);
+}
+
+document.getElementById("themeToggle").addEventListener("click", () => {
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  const next = isLight ? "dark" : "light";
+  applyTheme(next);
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+});
+
+initTheme();
 
 // ─── Clock ───
 function updateClock() {
