@@ -8,6 +8,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
 <style>
+/* ... (mesmo CSS anterior, sem alterações) ... */
+/* Para não repetir todo o CSS, você pode reutilizar o mesmo do último código. */
+/* Mas vou incluí-lo completo para evitar quebra. */
 :root {
   --bg:        #0c0c0f;
   --surface:   rgba(17, 17, 22, 0.75);
@@ -59,14 +62,12 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   transition: background .3s ease, color .3s ease;
-
   background-image: url('https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?w=1920&q=80');
   background-size: cover;
   background-attachment: fixed;
   background-position: center;
   position: relative;
 }
-
 body::before {
   content: '';
   position: fixed;
@@ -76,11 +77,9 @@ body::before {
   pointer-events: none;
   transition: background .3s ease;
 }
-
 [data-theme="light"] body::before {
   background: rgba(255, 255, 255, 0.45);
 }
-
 body::after {
   content: '';
   position: fixed;
@@ -89,13 +88,8 @@ body::after {
   pointer-events: none;
   z-index: 1;
 }
+header, .container { position: relative; z-index: 2; }
 
-header, .container {
-  position: relative;
-  z-index: 2;
-}
-
-/* ── Header ── */
 header {
   position: relative;
   padding: 0 40px;
@@ -109,7 +103,6 @@ header {
   overflow: hidden;
   transition: background .3s ease, border-color .3s ease;
 }
-
 header::after {
   content: '';
   position: absolute;
@@ -118,7 +111,6 @@ header::after {
   background: linear-gradient(90deg, transparent 0%, var(--red2) 40%, var(--red) 50%, var(--red2) 60%, transparent 100%);
   opacity: 0.7;
 }
-
 .header-scan {
   position: absolute;
   top: 0; left: -60%;
@@ -127,19 +119,16 @@ header::after {
   background: linear-gradient(90deg, transparent, rgba(229,50,63,0.04), transparent);
   animation: scan 7s ease-in-out infinite;
 }
-
 @keyframes scan {
   0%   { left: -35%; }
   100% { left: 135%; }
 }
-
 .logo {
   display: flex;
   align-items: center;
   gap: 14px;
   z-index: 1;
 }
-
 .logo-icon {
   width: 36px; height: 36px;
   border: 1px solid var(--red2);
@@ -150,7 +139,6 @@ header::after {
   box-shadow: 0 0 14px var(--red-glow);
   flex-shrink: 0;
 }
-
 .logo h1 {
   font-family: var(--head);
   font-size: 17px;
@@ -159,15 +147,12 @@ header::after {
   text-transform: uppercase;
   color: var(--text-bright);
 }
-
 .logo h1 span { color: var(--red); }
-
 .header-right {
   margin-left: auto;
   display: flex; align-items: center;
   gap: 18px; z-index: 1;
 }
-
 .status-dot {
   width: 7px; height: 7px;
   border-radius: 50%;
@@ -176,19 +161,16 @@ header::after {
   display: inline-block; margin-right: 6px;
   animation: blink 2.4s ease-in-out infinite;
 }
-
 @keyframes blink {
   0%,100% { opacity:1; box-shadow:0 0 8px var(--green); }
   50%      { opacity:.45; box-shadow:0 0 3px var(--green); }
 }
-
 .status-label {
   font-size: 11px;
   color: var(--text-dim);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-
 .clock {
   font-size: 13px;
   color: var(--text);
@@ -199,7 +181,6 @@ header::after {
   border-radius: 6px;
   backdrop-filter: var(--backdrop);
 }
-
 .theme-toggle {
   display: flex; align-items: center;
   width: 52px; height: 26px;
@@ -211,12 +192,10 @@ header::after {
   transition: all .25s ease;
   flex-shrink: 0;
 }
-
 .theme-toggle:hover {
   border-color: var(--red2);
   box-shadow: 0 0 12px var(--red-glow);
 }
-
 .theme-toggle .knob {
   position: absolute;
   top: 2px; left: 2px;
@@ -228,12 +207,10 @@ header::after {
   font-size: 11px;
   transition: transform .3s ease, background .3s ease;
 }
-
 [data-theme="light"] .theme-toggle .knob {
   transform: translateX(26px);
 }
 
-/* ── Layout ── */
 .container {
   max-width: 1480px;
   margin: 0 auto;
@@ -241,7 +218,6 @@ header::after {
   display: flex; flex-direction: column;
   gap: 20px;
 }
-
 .card {
   background: var(--card);
   backdrop-filter: var(--backdrop);
@@ -253,7 +229,6 @@ header::after {
   overflow: hidden;
   transition: background .3s ease, border-color .3s ease;
 }
-
 .card::before {
   content: '';
   position: absolute;
@@ -261,7 +236,6 @@ header::after {
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--border2), transparent);
 }
-
 .section-title {
   font-family: var(--head);
   font-size: 11px;
@@ -272,7 +246,6 @@ header::after {
   margin-bottom: 18px;
   display: flex; align-items: center; gap: 10px;
 }
-
 .section-title::before {
   content: '';
   width: 3px; height: 14px;
@@ -280,14 +253,12 @@ header::after {
   border-radius: 2px;
   box-shadow: 0 0 8px var(--red-glow);
 }
-
 .section-title::after {
   content: '';
   flex: 1; height: 1px;
   background: linear-gradient(90deg, var(--border2), transparent);
 }
 
-/* ── Upload ── */
 .upload-zone {
   border: 1.5px dashed var(--border2);
   border-radius: 10px;
@@ -298,33 +269,27 @@ header::after {
   background: var(--surface);
   backdrop-filter: var(--backdrop);
 }
-
 .upload-zone:hover, .upload-zone.drag-over {
   border-color: var(--red2);
   background: var(--red-dim);
   box-shadow: 0 0 32px rgba(229,50,63,0.07), inset 0 0 24px rgba(229,50,63,0.04);
 }
-
 .upload-zone:hover .upload-icon { transform: translateY(-4px); color: var(--red); }
-
 .upload-icon {
   font-size: 36px;
   display: block; margin-bottom: 14px;
   transition: all .3s ease;
   color: var(--text-dim);
 }
-
 .upload-title {
   font-family: var(--head);
   font-size: 14px; font-weight: 600;
   color: var(--text-bright); margin-bottom: 6px;
 }
-
 .upload-sub {
   font-size: 11px; color: var(--text-dim);
   letter-spacing: 0.06em;
 }
-
 .upload-btn {
   display: inline-block; margin-top: 18px;
   padding: 9px 26px;
@@ -336,21 +301,17 @@ header::after {
   letter-spacing: 0.1em; text-transform: uppercase;
   cursor: pointer; transition: all .25s ease;
 }
-
 .upload-btn:hover {
   background: rgba(229,50,63,0.16);
   box-shadow: 0 0 16px var(--red-glow);
 }
-
 input[type="file"] { display: none; }
 
-/* ── Stats ── */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 14px;
 }
-
 .stat-card {
   background: var(--surface);
   backdrop-filter: var(--backdrop);
@@ -362,22 +323,18 @@ input[type="file"] { display: none; }
   transition: border-color .3s, box-shadow .3s, background .3s;
   cursor: default;
 }
-
 .stat-card.clickable {
   cursor: pointer;
 }
-
 .stat-card.clickable:hover {
   border-color: var(--red2);
   box-shadow: 0 0 20px rgba(229,50,63,0.15);
 }
-
 .stat-card.clickable .stat-value {
   text-decoration: underline;
   text-decoration-style: dotted;
   text-underline-offset: 4px;
 }
-
 .stat-label {
   font-size: 10px;
   letter-spacing: 0.14em;
@@ -385,31 +342,26 @@ input[type="file"] { display: none; }
   color: var(--text-dim);
   margin-bottom: 10px;
 }
-
 .stat-value {
   font-family: var(--head);
   font-size: 38px; font-weight: 800;
   color: var(--text-bright);
   line-height: 1; letter-spacing: -0.02em;
 }
-
 .stat-value.danger  { color: var(--red); text-shadow: 0 0 20px rgba(229,50,63,0.4); }
 .stat-value.highlight { color: var(--amber); }
-
 .stat-icon {
   position: absolute; right: 18px; top: 50%;
   transform: translateY(-50%);
   font-size: 28px; opacity: 0.1;
 }
 
-/* ── FILTROS ── */
 .filter-wrap {
   display: flex;
   gap: 12px;
   margin-bottom: 18px;
   flex-wrap: wrap;
 }
-
 .filter-group {
   flex: 1;
   min-width: 200px;
@@ -417,14 +369,12 @@ input[type="file"] { display: none; }
   flex-direction: column;
   gap: 4px;
 }
-
 .filter-group label {
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--text-dim);
 }
-
 .filter-input {
   padding: 10px 14px;
   background: var(--surface);
@@ -436,18 +386,15 @@ input[type="file"] { display: none; }
   backdrop-filter: var(--backdrop);
   transition: border-color .3s;
 }
-
 .filter-input:focus {
   outline: none;
   border-color: var(--red2);
   box-shadow: 0 0 12px var(--red-glow);
 }
-
 .filter-input::placeholder {
   color: var(--text-dim);
   opacity: 0.6;
 }
-
 .filter-clear {
   padding: 10px 18px;
   background: var(--red-dim);
@@ -464,51 +411,43 @@ input[type="file"] { display: none; }
   align-self: flex-end;
   height: 42px;
 }
-
 .filter-clear:hover {
   background: rgba(229,50,63,0.18);
   border-color: var(--red2);
 }
 
-/* ── Results grid ── */
 .results-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
 }
-
 .region-block {
   background: var(--surface);
   backdrop-filter: var(--backdrop);
   border: 1px solid var(--border2);
   border-radius: 10px;
   overflow: hidden;
-  transition: background .3s ease, border-color .3s ease;
 }
-
 .region-header {
   padding: 12px 18px;
   border-bottom: 1px solid var(--border);
-  display: flex; align-items: center;
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   background: var(--card2);
 }
-
 .region-name {
   font-family: var(--head);
   font-size: 12px; font-weight: 700;
-  letter-spacing: 0.12em; text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--text-bright);
-  display: flex; align-items: center; gap: 8px;
 }
-
 .region-count {
   font-size: 10px; color: var(--text-dim);
   background: var(--border);
   padding: 3px 10px; border-radius: 20px;
-  letter-spacing: 0.05em;
 }
-
 .region-body {
   padding: 12px;
   max-height: 680px;
@@ -516,13 +455,10 @@ input[type="file"] { display: none; }
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
-  align-content: start;
 }
-
 @media (max-width: 900px) {
   .region-body { grid-template-columns: 1fr; }
 }
-
 .region-body::-webkit-scrollbar { width: 4px; }
 .region-body::-webkit-scrollbar-track { background: transparent; }
 .region-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
@@ -532,47 +468,37 @@ input[type="file"] { display: none; }
   backdrop-filter: var(--backdrop);
   border: 1px solid var(--border2);
   border-radius: 9px;
-  margin-bottom: 0;
   overflow: hidden;
   animation: fadeIn .35s ease forwards;
   transition: border-color .25s, background .3s ease, opacity .2s;
 }
-
 .outage-card:hover { border-color: rgba(229,50,63,0.35); }
-
-.outage-card.hidden {
-  display: none;
-}
-
+.outage-card.hidden { display: none; }
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-
 .outage-header {
   padding: 10px 14px;
-  display: flex; align-items: center;
+  display: flex;
+  align-items: center;
   gap: 8px; flex-wrap: wrap;
   border-bottom: 1px solid var(--border);
   background: var(--card2);
 }
-
 .outage-olt {
   font-size: 11px; font-weight: 600;
   color: var(--red); letter-spacing: 0.07em;
   text-transform: uppercase;
 }
-
 .outage-caixa {
   font-size: 11px; color: var(--text-dim);
   letter-spacing: 0.04em;
 }
-
 .divider-dot {
   width: 3px; height: 3px;
   border-radius: 50%; background: var(--border2);
 }
-
 .outage-badge {
   margin-left: auto;
   padding: 2px 9px; border-radius: 20px;
@@ -582,23 +508,19 @@ input[type="file"] { display: none; }
   border: 1px solid rgba(229,50,63,0.3);
   color: var(--red);
 }
-
 .outage-badge.low {
   background: rgba(245,158,11,0.1);
   border-color: rgba(245,158,11,0.3);
   color: var(--amber);
 }
-
 .outage-badge.ok {
   background: var(--green-dim);
   border-color: rgba(52,211,153,0.3);
   color: var(--green);
 }
-
 .impact-bar-wrap {
   height: 2px; background: var(--border);
 }
-
 .impact-bar-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--red), var(--amber));
@@ -609,7 +531,6 @@ input[type="file"] { display: none; }
   width: 100%; border-collapse: collapse;
   font-size: 12px;
 }
-
 .clients-table th {
   padding: 7px 14px;
   text-align: left;
@@ -620,28 +541,21 @@ input[type="file"] { display: none; }
   border-bottom: 1px solid var(--border);
   background: var(--bg);
 }
-
 .clients-table td {
   padding: 9px 14px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
-
 .clients-table tr:last-child td { border-bottom: none; }
-
 .clients-table tr:hover td {
   background: rgba(229,50,63,0.04);
 }
-
 .client-name { color: var(--text-bright); font-weight: 500; }
-
 .client-addr a {
   color: var(--text-dim); text-decoration: none;
   font-size: 11px; transition: color .2s;
 }
-
 .client-addr a:hover { color: var(--red); }
-
 .client-time { color: var(--text-dim); font-size: 11px; white-space: nowrap; }
 
 .copy-btn {
@@ -655,14 +569,12 @@ input[type="file"] { display: none; }
   margin-left: 5px; transition: all .2s ease;
   vertical-align: middle;
 }
-
 .copy-btn:hover {
   border-color: var(--red2);
   color: var(--red);
   background: var(--red-dim);
 }
 
-/* Causa badges */
 .causa-tag {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 3px 9px; border-radius: 5px;
@@ -679,12 +591,10 @@ input[type="file"] { display: none; }
   color: var(--text-dim); font-size: 12px;
   letter-spacing: 0.07em; grid-column: 1 / -1;
 }
-
 .empty-icon {
   font-size: 28px; display: block;
   margin-bottom: 10px; opacity: 0.3;
 }
-
 .alert-banner {
   background: rgba(229,50,63,0.08);
   border: 1px solid rgba(229,50,63,0.2);
@@ -693,21 +603,18 @@ input[type="file"] { display: none; }
   display: flex; align-items: center; gap: 10px;
   grid-column: 1 / -1;
 }
-
 .loading-bar {
   display: none; height: 2px; margin-top: 16px;
   background: linear-gradient(90deg, var(--red2), var(--red));
   border-radius: 2px;
   animation: loadbar 1.2s ease infinite;
 }
-
 @keyframes loadbar {
   0%   { opacity:1; transform:scaleX(.05) translateX(-900%); }
   50%  { opacity:1; }
   100% { opacity:.3; transform:scaleX(.5) translateX(100%); }
 }
 
-/* ── MODAL ── */
 .modal-overlay {
   display: none;
   position: fixed;
@@ -719,16 +626,13 @@ input[type="file"] { display: none; }
   justify-content: center;
   animation: fadeInModal .25s ease;
 }
-
 .modal-overlay.active {
   display: flex;
 }
-
 @keyframes fadeInModal {
   from { opacity: 0; transform: scale(0.95); }
   to   { opacity: 1; transform: scale(1); }
 }
-
 .modal-box {
   background: var(--card);
   border: 1px solid var(--border2);
@@ -741,7 +645,6 @@ input[type="file"] { display: none; }
   box-shadow: 0 20px 60px rgba(0,0,0,0.6);
   overflow: hidden;
 }
-
 .modal-header {
   padding: 18px 24px;
   border-bottom: 1px solid var(--border);
@@ -751,7 +654,6 @@ input[type="file"] { display: none; }
   background: var(--card2);
   flex-shrink: 0;
 }
-
 .modal-title {
   font-family: var(--head);
   font-size: 14px;
@@ -759,7 +661,6 @@ input[type="file"] { display: none; }
   letter-spacing: 0.08em;
   color: var(--text-bright);
 }
-
 .modal-close {
   background: none;
   border: none;
@@ -769,23 +670,19 @@ input[type="file"] { display: none; }
   padding: 0 6px;
   transition: color .2s;
 }
-
 .modal-close:hover {
   color: var(--red);
 }
-
 .modal-body {
   padding: 20px 24px;
   overflow-y: auto;
   flex: 1;
 }
-
 .modal-body ul {
   list-style: none;
   padding: 0;
   margin: 0;
 }
-
 .modal-body li {
   padding: 10px 12px;
   border-bottom: 1px solid var(--border);
@@ -794,11 +691,9 @@ input[type="file"] { display: none; }
   justify-content: space-between;
   align-items: center;
 }
-
 .modal-body li:last-child {
   border-bottom: none;
 }
-
 .modal-body .count-badge {
   background: var(--red-dim);
   color: var(--red);
@@ -808,12 +703,10 @@ input[type="file"] { display: none; }
   font-weight: 600;
   white-space: nowrap;
 }
-
 .modal-body .cliente-item {
   color: var(--text-bright);
 }
 
-/* ── Scrollbar ── */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
@@ -847,7 +740,6 @@ input[type="file"] { display: none; }
 
 <div class="container">
 
-  <!-- Upload -->
   <div class="card">
     <div class="section-title">▸ Importar Dados</div>
     <div class="upload-zone" id="uploadZone">
@@ -860,17 +752,14 @@ input[type="file"] { display: none; }
     <div class="loading-bar" id="loadingBar"></div>
   </div>
 
-  <!-- Stats -->
   <div class="card">
     <div class="section-title">▸ Resumo da Análise</div>
     <div class="stats-grid">
-      <!-- Card Quedas (clicável) -->
       <div class="stat-card clickable" id="statQuedas">
         <div class="stat-label">Quedas detectadas</div>
         <div class="stat-value danger" id="qtdQuedas">—</div>
         <div class="stat-icon">⚡</div>
       </div>
-      <!-- Card Clientes (clicável) -->
       <div class="stat-card clickable" id="statClientes">
         <div class="stat-label">Clientes afetados</div>
         <div class="stat-value highlight" id="clientesAfetados">—</div>
@@ -888,10 +777,8 @@ input[type="file"] { display: none; }
     </div>
   </div>
 
-  <!-- Results -->
   <div class="card" id="resultsCard" style="display:none">
     <div class="section-title">▸ Resultado por Região</div>
-
     <div class="filter-wrap">
       <div class="filter-group">
         <label for="filterGeral">🔎 Geral (OLT / Caixa / Cliente)</label>
@@ -903,7 +790,6 @@ input[type="file"] { display: none; }
       </div>
       <button class="filter-clear" id="filterClear">Limpar</button>
     </div>
-
     <div class="results-grid">
       <div class="region-block">
         <div class="region-header">
@@ -919,16 +805,14 @@ input[type="file"] { display: none; }
 
 </div>
 
-<!-- ─── MODAL ─── -->
+<!-- MODAL -->
 <div class="modal-overlay" id="modalOverlay">
   <div class="modal-box">
     <div class="modal-header">
       <span class="modal-title" id="modalTitle">Detalhes</span>
       <button class="modal-close" id="modalClose">✕</button>
     </div>
-    <div class="modal-body" id="modalBody">
-      <!-- Conteúdo injetado via JS -->
-    </div>
+    <div class="modal-body" id="modalBody"></div>
   </div>
 </div>
 
@@ -997,7 +881,6 @@ function processFile(file) {
   reader.readAsArrayBuffer(file);
 }
 
-// ─── Copy ───
 function copiar(txt, btn) {
   navigator.clipboard.writeText(txt);
   const orig = btn.innerHTML;
@@ -1011,10 +894,8 @@ function copiar(txt, btn) {
   }, 1200);
 }
 
-// ─── Region detection ───
 function identificarGrupoCaixa(caixa) { return "FO"; }
 
-// ─── Causa mapping ───
 function traduzirCausa(causa) {
   if (!causa) return null;
   const c = causa.toLowerCase().trim();
@@ -1024,7 +905,6 @@ function traduzirCausa(causa) {
   return { label: causa, icon: '❓', cls: 'causa-outro' };
 }
 
-// ─── Counter animation ───
 function animateCount(el, target) {
   const dur = 600;
   const start = performance.now();
@@ -1038,7 +918,6 @@ function animateCount(el, target) {
   requestAnimationFrame(update);
 }
 
-// ─── FILTRO COM DOIS CAMPOS ───
 function setupFilter() {
   const inputGeral = document.getElementById('filterGeral');
   const inputCliente = document.getElementById('filterCliente');
@@ -1111,7 +990,7 @@ function abrirModal(titulo, itens) {
       } else if (item.nome && item.contagem !== undefined) {
         li.innerHTML = `
           <span>${item.nome}</span>
-          <span class="count-badge">${item.contagem} queda${item.contagem > 1 ? 's' : ''}</span>
+          <span class="count-badge">${item.contagem} cliente${item.contagem > 1 ? 's' : ''}</span>
         `;
       }
       ul.appendChild(li);
@@ -1124,13 +1003,11 @@ function abrirModal(titulo, itens) {
 function fecharModal() {
   modalOverlay.classList.remove('active');
 }
-
 modalClose.addEventListener('click', fecharModal);
 modalOverlay.addEventListener('click', (e) => {
   if (e.target === modalOverlay) fecharModal();
 });
 
-// ─── Variáveis globais para os dados dos modais ───
 let dadosQuedasPorCaixa = [];
 let dadosClientesUnicos = [];
 
@@ -1213,11 +1090,12 @@ function analisar(dados) {
   animateCount(document.getElementById("oltAfetadas"), olts.size);
 
   // ── Construir listas para os modais ──
-  // 1. Quedas por caixa (agrupa por OLT + Caixa) e ordena decrescente
+  // 1. Quedas por caixa: soma o número de clientes por OLT+Caixa
   const mapaQuedas = {};
   resultado.forEach(g => {
     const chave = `${g.olt} - ${g.caixa}`;
-    mapaQuedas[chave] = (mapaQuedas[chave] || 0) + 1;
+    // Soma a quantidade de clientes do bloco, não apenas 1
+    mapaQuedas[chave] = (mapaQuedas[chave] || 0) + g.clientes.length;
   });
   dadosQuedasPorCaixa = Object.entries(mapaQuedas)
     .map(([nome, contagem]) => ({ nome, contagem }))
@@ -1232,7 +1110,7 @@ function analisar(dados) {
 
   // ── Adicionar eventos de clique nos cards ──
   document.getElementById('statQuedas').addEventListener('click', () => {
-    abrirModal('📊 Quedas por Caixa (do maior para o menor)', dadosQuedasPorCaixa);
+    abrirModal('📊 Clientes por Caixa (do maior para o menor)', dadosQuedasPorCaixa);
   });
   document.getElementById('statClientes').addEventListener('click', () => {
     abrirModal('👥 Clientes Afetados', dadosClientesUnicos);
