@@ -10,42 +10,44 @@
 <style>
 :root {
   --bg:        #0c0c0f;
-  --surface:   rgba(17, 17, 22, 0.55);   /* translúcido */
-  --card:      rgba(22, 22, 29, 0.60);
-  --card2:     rgba(28, 28, 37, 0.50);
-  --border:    rgba(34, 34, 48, 0.3);
-  --border2:   rgba(44, 44, 62, 0.35);
+  --surface:   rgba(17, 17, 22, 0.75);
+  --card:      rgba(22, 22, 29, 0.78);
+  --card2:     rgba(28, 28, 37, 0.70);
+  --border:    rgba(34, 34, 48, 0.5);
+  --border2:   rgba(44, 44, 62, 0.6);
   --red:       #e5323f;
   --red2:      #b02030;
-  --red-dim:   rgba(229,50,63,0.15);
-  --red-glow:  rgba(229,50,63,0.25);
+  --red-dim:   rgba(229,50,63,0.09);
+  --red-glow:  rgba(229,50,63,0.22);
   --amber:     #f59e0b;
   --green:     #34d399;
-  --green-dim: rgba(52,211,153,0.12);
-  --text:      #d0d4e0;
-  --text-dim:  #9092aa;
-  --text-bright:#f0f2f8;
+  --green-dim: rgba(52,211,153,0.1);
+  --text:      #b8bcc8;
+  --text-dim:  #a0a2b5;
+  --text-bright:#eceef5;
   --mono: 'JetBrains Mono', monospace;
   --head: 'Oxanium', sans-serif;
+  --backdrop:  blur(6px);
 }
 
 [data-theme="light"] {
   --bg:        #f2f2f5;
-  --surface:   rgba(255, 255, 255, 0.65);
-  --card:      rgba(255, 255, 255, 0.70);
-  --card2:     rgba(246, 246, 249, 0.60);
-  --border:    rgba(226, 226, 234, 0.4);
-  --border2:   rgba(213, 213, 224, 0.45);
+  --surface:   rgba(255, 255, 255, 0.78);
+  --card:      rgba(255, 255, 255, 0.82);
+  --card2:     rgba(246, 246, 249, 0.75);
+  --border:    rgba(200, 200, 210, 0.6);
+  --border2:   rgba(180, 180, 195, 0.7);
   --red:       #d1202f;
   --red2:      #b02030;
-  --red-dim:   rgba(209,32,47,0.10);
-  --red-glow:  rgba(209,32,47,0.20);
+  --red-dim:   rgba(209,32,47,0.07);
+  --red-glow:  rgba(209,32,47,0.18);
   --amber:     #b8770a;
   --green:     #1f9d6e;
-  --green-dim: rgba(31,157,110,0.10);
+  --green-dim: rgba(31,157,110,0.1);
   --text:      #40414d;
-  --text-dim:  #8a8b9a;
+  --text-dim:  #6a6b7a;
   --text-bright:#16161d;
+  --backdrop:  blur(8px);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -58,7 +60,6 @@ body {
   overflow-x: hidden;
   transition: background .3s ease, color .3s ease;
 
-  /* ─── IMAGEM DE FUNDO ─── */
   background-image: url('https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?w=1920&q=80');
   background-size: cover;
   background-attachment: fixed;
@@ -66,22 +67,20 @@ body {
   position: relative;
 }
 
-/* Overlay mais leve ainda */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.20);  /* bem leve */
+  background: rgba(0, 0, 0, 0.35);
   z-index: 0;
   pointer-events: none;
   transition: background .3s ease;
 }
 
 [data-theme="light"] body::before {
-  background: rgba(255, 255, 255, 0.30);
+  background: rgba(255, 255, 255, 0.45);
 }
 
-/* Scanlines */
 body::after {
   content: '';
   position: fixed;
@@ -96,7 +95,7 @@ header, .container {
   z-index: 2;
 }
 
-/* ── Header com glass ── */
+/* ── Header ── */
 header {
   position: relative;
   padding: 0 40px;
@@ -105,8 +104,8 @@ header {
   align-items: center;
   border-bottom: 1px solid var(--border2);
   background: var(--surface);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: var(--backdrop);
+  -webkit-backdrop-filter: var(--backdrop);
   overflow: hidden;
   transition: background .3s ease, border-color .3s ease;
 }
@@ -120,416 +119,6 @@ header::after {
   opacity: 0.7;
 }
 
-/* ── Cards com glass ── */
-.card {
-  background: var(--card);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--border2);
-  border-radius: 12px;
-  padding: 24px;
-  position: relative;
-  overflow: hidden;
-  transition: background .3s ease, border-color .3s ease;
-}
-
-.card::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--border2), transparent);
-}
-
-/* ── Upload zone ── */
-.upload-zone {
-  border: 1.5px dashed var(--border2);
-  border-radius: 10px;
-  padding: 44px 32px;
-  text-align: center;
-  cursor: pointer;
-  transition: all .3s ease;
-  background: var(--surface);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-.upload-zone:hover, .upload-zone.drag-over {
-  border-color: var(--red2);
-  background: var(--red-dim);
-  box-shadow: 0 0 32px rgba(229,50,63,0.07), inset 0 0 24px rgba(229,50,63,0.04);
-}
-
-/* ── Stat cards ── */
-.stat-card {
-  background: var(--surface);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1px solid var(--border2);
-  border-radius: 10px;
-  padding: 20px 22px;
-  position: relative;
-  overflow: hidden;
-  transition: border-color .3s, box-shadow .3s, background .3s;
-}
-
-.stat-card:hover {
-  border-color: var(--red2);
-  box-shadow: 0 0 20px rgba(229,50,63,0.08);
-}
-
-/* ── Region block ── */
-.region-block {
-  background: var(--surface);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1px solid var(--border2);
-  border-radius: 10px;
-  overflow: hidden;
-  transition: background .3s ease, border-color .3s ease;
-}
-
-.region-header {
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--card2);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-/* ── Outage card ── */
-.outage-card {
-  background: var(--card);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--border2);
-  border-radius: 9px;
-  margin-bottom: 0;
-  overflow: hidden;
-  animation: fadeIn .35s ease forwards;
-  transition: border-color .25s, background .3s ease;
-}
-
-.outage-card:hover { border-color: rgba(229,50,63,0.35); }
-
-.outage-header {
-  padding: 10px 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px; flex-wrap: wrap;
-  border-bottom: 1px solid var(--border);
-  background: var(--card2);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-/* ── Tabela ── */
-.clients-table th {
-  background: var(--bg);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-.clients-table tr:hover td {
-  background: rgba(229,50,63,0.06);
-}
-
-/* ─── Restante do CSS (mantido, com ajustes de cores) ─── */
-
-.section-title {
-  font-family: var(--head);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  margin-bottom: 18px;
-  display: flex; align-items: center; gap: 10px;
-}
-
-.section-title::before {
-  content: '';
-  width: 3px; height: 14px;
-  background: var(--red);
-  border-radius: 2px;
-  box-shadow: 0 0 8px var(--red-glow);
-}
-
-.section-title::after {
-  content: '';
-  flex: 1; height: 1px;
-  background: linear-gradient(90deg, var(--border2), transparent);
-}
-
-.upload-icon {
-  font-size: 36px;
-  display: block; margin-bottom: 14px;
-  transition: all .3s ease;
-  color: var(--text-dim);
-}
-
-.upload-title {
-  font-family: var(--head);
-  font-size: 14px; font-weight: 600;
-  color: var(--text-bright); margin-bottom: 6px;
-}
-
-.upload-sub {
-  font-size: 11px; color: var(--text-dim);
-  letter-spacing: 0.06em;
-}
-
-.upload-btn {
-  display: inline-block; margin-top: 18px;
-  padding: 9px 26px;
-  background: var(--red-dim);
-  border: 1px solid var(--red2);
-  border-radius: 7px;
-  color: var(--red); font-family: var(--mono);
-  font-size: 11px; font-weight: 600;
-  letter-spacing: 0.1em; text-transform: uppercase;
-  cursor: pointer; transition: all .25s ease;
-}
-
-.upload-btn:hover {
-  background: rgba(229,50,63,0.20);
-  box-shadow: 0 0 16px var(--red-glow);
-}
-
-input[type="file"] { display: none; }
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 14px;
-}
-
-.stat-label {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  margin-bottom: 10px;
-}
-
-.stat-value {
-  font-family: var(--head);
-  font-size: 38px; font-weight: 800;
-  color: var(--text-bright);
-  line-height: 1; letter-spacing: -0.02em;
-}
-
-.stat-value.danger  { color: var(--red); text-shadow: 0 0 20px rgba(229,50,63,0.4); }
-.stat-value.highlight { color: var(--amber); }
-
-.stat-icon {
-  position: absolute; right: 18px; top: 50%;
-  transform: translateY(-50%);
-  font-size: 28px; opacity: 0.15;
-}
-
-.results-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-}
-
-.region-name {
-  font-family: var(--head);
-  font-size: 12px; font-weight: 700;
-  letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--text-bright);
-  display: flex; align-items: center; gap: 8px;
-}
-
-.region-count {
-  font-size: 10px; color: var(--text-dim);
-  background: var(--border);
-  padding: 3px 10px; border-radius: 20px;
-  letter-spacing: 0.05em;
-}
-
-.region-body {
-  padding: 12px;
-  max-height: 680px;
-  overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  align-content: start;
-}
-
-@media (max-width: 900px) {
-  .region-body { grid-template-columns: 1fr; }
-}
-
-.region-body::-webkit-scrollbar { width: 4px; }
-.region-body::-webkit-scrollbar-track { background: transparent; }
-.region-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.outage-olt {
-  font-size: 11px; font-weight: 600;
-  color: var(--red); letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.outage-caixa {
-  font-size: 11px; color: var(--text-dim);
-  letter-spacing: 0.04em;
-}
-
-.divider-dot {
-  width: 3px; height: 3px;
-  border-radius: 50%; background: var(--border2);
-}
-
-.outage-badge {
-  margin-left: auto;
-  padding: 2px 9px; border-radius: 20px;
-  font-size: 10px; font-weight: 600;
-  letter-spacing: 0.05em;
-  background: rgba(229,50,63,0.15);
-  border: 1px solid rgba(229,50,63,0.3);
-  color: var(--red);
-}
-
-.outage-badge.low {
-  background: rgba(245,158,11,0.12);
-  border-color: rgba(245,158,11,0.3);
-  color: var(--amber);
-}
-
-.outage-badge.ok {
-  background: var(--green-dim);
-  border-color: rgba(52,211,153,0.3);
-  color: var(--green);
-}
-
-.impact-bar-wrap {
-  height: 2px; background: var(--border);
-}
-
-.impact-bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--red), var(--amber));
-  transition: width .6s ease;
-}
-
-.clients-table {
-  width: 100%; border-collapse: collapse;
-  font-size: 12px;
-}
-
-.clients-table th {
-  padding: 7px 14px;
-  text-align: left;
-  color: var(--text-dim);
-  font-size: 10px;
-  letter-spacing: 0.1em; text-transform: uppercase;
-  font-weight: 500;
-  border-bottom: 1px solid var(--border);
-}
-
-.clients-table td {
-  padding: 9px 14px;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-
-.clients-table tr:last-child td { border-bottom: none; }
-
-.client-name { color: var(--text-bright); font-weight: 500; }
-
-.client-addr a {
-  color: var(--text-dim); text-decoration: none;
-  font-size: 11px; transition: color .2s;
-}
-
-.client-addr a:hover { color: var(--red); }
-
-.client-time { color: var(--text-dim); font-size: 11px; white-space: nowrap; }
-
-.copy-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 20px; height: 20px;
-  font-size: 11px;
-  background: transparent;
-  border: 1px solid var(--border2);
-  color: var(--text-dim);
-  border-radius: 4px; cursor: pointer;
-  margin-left: 5px; transition: all .2s ease;
-  vertical-align: middle;
-}
-
-.copy-btn:hover {
-  border-color: var(--red2);
-  color: var(--red);
-  background: var(--red-dim);
-}
-
-.empty-state {
-  text-align: center; padding: 36px 20px;
-  color: var(--text-dim); font-size: 12px;
-  letter-spacing: 0.07em; grid-column: 1 / -1;
-}
-
-.empty-icon {
-  font-size: 28px; display: block;
-  margin-bottom: 10px; opacity: 0.3;
-}
-
-.alert-banner {
-  background: rgba(229,50,63,0.10);
-  border: 1px solid rgba(229,50,63,0.2);
-  border-radius: 7px; padding: 12px 16px;
-  font-size: 12px; color: var(--red);
-  display: flex; align-items: center; gap: 10px;
-  grid-column: 1 / -1;
-}
-
-.loading-bar {
-  display: none; height: 2px; margin-top: 16px;
-  background: linear-gradient(90deg, var(--red2), var(--red));
-  border-radius: 2px;
-  animation: loadbar 1.2s ease infinite;
-}
-
-@keyframes loadbar {
-  0%   { opacity:1; transform:scaleX(.05) translateX(-900%); }
-  50%  { opacity:1; }
-  100% { opacity:.3; transform:scaleX(.5) translateX(100%); }
-}
-
-.causa-tag {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 9px; border-radius: 5px;
-  font-size: 10px; font-weight: 600;
-  letter-spacing: 0.06em; text-transform: uppercase;
-  margin-left: 4px;
-}
-.causa-sinal   { background: rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); color:#f59e0b; }
-.causa-fibra   { background: rgba(229,50,63,0.12);  border:1px solid rgba(229,50,63,0.3);  color:#e5323f; }
-.causa-energia { background: rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.3); color:#818cf8; }
-.causa-outro   { background: rgba(100,100,120,0.12);border:1px solid rgba(100,100,120,0.3);color:#888; }
-
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
-::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
-
-@media (max-width: 768px) {
-  .container { padding: 14px; }
-  header { padding: 0 18px; }
-  .status-label, .clock { display: none; }
-}
-
-/* ── Header extras ── */
 .header-scan {
   position: absolute;
   top: 0; left: -60%;
@@ -608,8 +197,7 @@ input[type="file"] { display: none; }
   border: 1px solid var(--border2);
   padding: 4px 12px;
   border-radius: 6px;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: var(--backdrop);
 }
 
 .theme-toggle {
@@ -644,10 +232,604 @@ input[type="file"] { display: none; }
 [data-theme="light"] .theme-toggle .knob {
   transform: translateX(26px);
 }
+
+/* ── Layout ── */
+.container {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 28px 40px;
+  display: flex; flex-direction: column;
+  gap: 20px;
+}
+
+.card {
+  background: var(--card);
+  backdrop-filter: var(--backdrop);
+  -webkit-backdrop-filter: var(--backdrop);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  transition: background .3s ease, border-color .3s ease;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border2), transparent);
+}
+
+.section-title {
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 18px;
+  display: flex; align-items: center; gap: 10px;
+}
+
+.section-title::before {
+  content: '';
+  width: 3px; height: 14px;
+  background: var(--red);
+  border-radius: 2px;
+  box-shadow: 0 0 8px var(--red-glow);
+}
+
+.section-title::after {
+  content: '';
+  flex: 1; height: 1px;
+  background: linear-gradient(90deg, var(--border2), transparent);
+}
+
+/* ── Upload ── */
+.upload-zone {
+  border: 1.5px dashed var(--border2);
+  border-radius: 10px;
+  padding: 44px 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .3s ease;
+  background: var(--surface);
+  backdrop-filter: var(--backdrop);
+}
+
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--red2);
+  background: var(--red-dim);
+  box-shadow: 0 0 32px rgba(229,50,63,0.07), inset 0 0 24px rgba(229,50,63,0.04);
+}
+
+.upload-zone:hover .upload-icon { transform: translateY(-4px); color: var(--red); }
+
+.upload-icon {
+  font-size: 36px;
+  display: block; margin-bottom: 14px;
+  transition: all .3s ease;
+  color: var(--text-dim);
+}
+
+.upload-title {
+  font-family: var(--head);
+  font-size: 14px; font-weight: 600;
+  color: var(--text-bright); margin-bottom: 6px;
+}
+
+.upload-sub {
+  font-size: 11px; color: var(--text-dim);
+  letter-spacing: 0.06em;
+}
+
+.upload-btn {
+  display: inline-block; margin-top: 18px;
+  padding: 9px 26px;
+  background: var(--red-dim);
+  border: 1px solid var(--red2);
+  border-radius: 7px;
+  color: var(--red); font-family: var(--mono);
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  cursor: pointer; transition: all .25s ease;
+}
+
+.upload-btn:hover {
+  background: rgba(229,50,63,0.16);
+  box-shadow: 0 0 16px var(--red-glow);
+}
+
+input[type="file"] { display: none; }
+
+/* ── Stats ── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.stat-card {
+  background: var(--surface);
+  backdrop-filter: var(--backdrop);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 20px 22px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .3s, box-shadow .3s, background .3s;
+  cursor: default;
+}
+
+.stat-card.clickable {
+  cursor: pointer;
+}
+
+.stat-card.clickable:hover {
+  border-color: var(--red2);
+  box-shadow: 0 0 20px rgba(229,50,63,0.15);
+}
+
+.stat-card.clickable .stat-value {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 4px;
+}
+
+.stat-label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+
+.stat-value {
+  font-family: var(--head);
+  font-size: 38px; font-weight: 800;
+  color: var(--text-bright);
+  line-height: 1; letter-spacing: -0.02em;
+}
+
+.stat-value.danger  { color: var(--red); text-shadow: 0 0 20px rgba(229,50,63,0.4); }
+.stat-value.highlight { color: var(--amber); }
+
+.stat-icon {
+  position: absolute; right: 18px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 28px; opacity: 0.1;
+}
+
+/* ── FILTROS ── */
+.filter-wrap {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.filter-group {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.filter-group label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+}
+
+.filter-input {
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text-bright);
+  font-family: var(--mono);
+  font-size: 12px;
+  backdrop-filter: var(--backdrop);
+  transition: border-color .3s;
+}
+
+.filter-input:focus {
+  outline: none;
+  border-color: var(--red2);
+  box-shadow: 0 0 12px var(--red-glow);
+}
+
+.filter-input::placeholder {
+  color: var(--text-dim);
+  opacity: 0.6;
+}
+
+.filter-clear {
+  padding: 10px 18px;
+  background: var(--red-dim);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--red);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .25s;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  align-self: flex-end;
+  height: 42px;
+}
+
+.filter-clear:hover {
+  background: rgba(229,50,63,0.18);
+  border-color: var(--red2);
+}
+
+/* ── Results grid ── */
+.results-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.region-block {
+  background: var(--surface);
+  backdrop-filter: var(--backdrop);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: background .3s ease, border-color .3s ease;
+}
+
+.region-header {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  justify-content: space-between;
+  background: var(--card2);
+}
+
+.region-name {
+  font-family: var(--head);
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-bright);
+  display: flex; align-items: center; gap: 8px;
+}
+
+.region-count {
+  font-size: 10px; color: var(--text-dim);
+  background: var(--border);
+  padding: 3px 10px; border-radius: 20px;
+  letter-spacing: 0.05em;
+}
+
+.region-body {
+  padding: 12px;
+  max-height: 680px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+
+@media (max-width: 900px) {
+  .region-body { grid-template-columns: 1fr; }
+}
+
+.region-body::-webkit-scrollbar { width: 4px; }
+.region-body::-webkit-scrollbar-track { background: transparent; }
+.region-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.outage-card {
+  background: var(--card);
+  backdrop-filter: var(--backdrop);
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  margin-bottom: 0;
+  overflow: hidden;
+  animation: fadeIn .35s ease forwards;
+  transition: border-color .25s, background .3s ease, opacity .2s;
+}
+
+.outage-card:hover { border-color: rgba(229,50,63,0.35); }
+
+.outage-card.hidden {
+  display: none;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.outage-header {
+  padding: 10px 14px;
+  display: flex; align-items: center;
+  gap: 8px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  background: var(--card2);
+}
+
+.outage-olt {
+  font-size: 11px; font-weight: 600;
+  color: var(--red); letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.outage-caixa {
+  font-size: 11px; color: var(--text-dim);
+  letter-spacing: 0.04em;
+}
+
+.divider-dot {
+  width: 3px; height: 3px;
+  border-radius: 50%; background: var(--border2);
+}
+
+.outage-badge {
+  margin-left: auto;
+  padding: 2px 9px; border-radius: 20px;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.05em;
+  background: rgba(229,50,63,0.12);
+  border: 1px solid rgba(229,50,63,0.3);
+  color: var(--red);
+}
+
+.outage-badge.low {
+  background: rgba(245,158,11,0.1);
+  border-color: rgba(245,158,11,0.3);
+  color: var(--amber);
+}
+
+.outage-badge.ok {
+  background: var(--green-dim);
+  border-color: rgba(52,211,153,0.3);
+  color: var(--green);
+}
+
+.impact-bar-wrap {
+  height: 2px; background: var(--border);
+}
+
+.impact-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--red), var(--amber));
+  transition: width .6s ease;
+}
+
+.clients-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 12px;
+}
+
+.clients-table th {
+  padding: 7px 14px;
+  text-align: left;
+  color: var(--text-dim);
+  font-size: 10px;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  font-weight: 500;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.clients-table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.clients-table tr:last-child td { border-bottom: none; }
+
+.clients-table tr:hover td {
+  background: rgba(229,50,63,0.04);
+}
+
+.client-name { color: var(--text-bright); font-weight: 500; }
+
+.client-addr a {
+  color: var(--text-dim); text-decoration: none;
+  font-size: 11px; transition: color .2s;
+}
+
+.client-addr a:hover { color: var(--red); }
+
+.client-time { color: var(--text-dim); font-size: 11px; white-space: nowrap; }
+
+.copy-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px;
+  font-size: 11px;
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--text-dim);
+  border-radius: 4px; cursor: pointer;
+  margin-left: 5px; transition: all .2s ease;
+  vertical-align: middle;
+}
+
+.copy-btn:hover {
+  border-color: var(--red2);
+  color: var(--red);
+  background: var(--red-dim);
+}
+
+/* Causa badges */
+.causa-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 5px;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.causa-sinal   { background: rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.3); color:#f59e0b; }
+.causa-fibra   { background: rgba(229,50,63,0.15);  border:1px solid rgba(229,50,63,0.3);  color:#e5323f; }
+.causa-energia { background: rgba(99,102,241,0.15); border:1px solid rgba(99,102,241,0.3); color:#818cf8; }
+.causa-outro   { background: rgba(160,160,180,0.15);border:1px solid rgba(160,160,180,0.3);color:#aaa; }
+
+.empty-state {
+  text-align: center; padding: 36px 20px;
+  color: var(--text-dim); font-size: 12px;
+  letter-spacing: 0.07em; grid-column: 1 / -1;
+}
+
+.empty-icon {
+  font-size: 28px; display: block;
+  margin-bottom: 10px; opacity: 0.3;
+}
+
+.alert-banner {
+  background: rgba(229,50,63,0.08);
+  border: 1px solid rgba(229,50,63,0.2);
+  border-radius: 7px; padding: 12px 16px;
+  font-size: 12px; color: var(--red);
+  display: flex; align-items: center; gap: 10px;
+  grid-column: 1 / -1;
+}
+
+.loading-bar {
+  display: none; height: 2px; margin-top: 16px;
+  background: linear-gradient(90deg, var(--red2), var(--red));
+  border-radius: 2px;
+  animation: loadbar 1.2s ease infinite;
+}
+
+@keyframes loadbar {
+  0%   { opacity:1; transform:scaleX(.05) translateX(-900%); }
+  50%  { opacity:1; }
+  100% { opacity:.3; transform:scaleX(.5) translateX(100%); }
+}
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  z-index: 999;
+  align-items: center;
+  justify-content: center;
+  animation: fadeInModal .25s ease;
+}
+
+.modal-overlay.active {
+  display: flex;
+}
+
+@keyframes fadeInModal {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.modal-box {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  max-width: 700px;
+  width: 90%;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--card2);
+  flex-shrink: 0;
+}
+
+.modal-title {
+  font-family: var(--head);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-bright);
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 22px;
+  cursor: pointer;
+  padding: 0 6px;
+  transition: color .2s;
+}
+
+.modal-close:hover {
+  color: var(--red);
+}
+
+.modal-body {
+  padding: 20px 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-body ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.modal-body li {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-body li:last-child {
+  border-bottom: none;
+}
+
+.modal-body .count-badge {
+  background: var(--red-dim);
+  color: var(--red);
+  border-radius: 20px;
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.modal-body .cliente-item {
+  color: var(--text-bright);
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+@media (max-width: 768px) {
+  .container { padding: 14px; }
+  header { padding: 0 18px; }
+  .status-label, .clock { display: none; }
+  .filter-group { min-width: 100%; }
+  .modal-box { max-width: 95%; }
+}
 </style>
 </head>
+
 <body>
-<!-- todo o conteúdo HTML permanece igual ao original, não mexi no script nem na estrutura -->
+
 <header>
   <div class="header-scan"></div>
   <div class="logo">
@@ -664,6 +846,8 @@ input[type="file"] { display: none; }
 </header>
 
 <div class="container">
+
+  <!-- Upload -->
   <div class="card">
     <div class="section-title">▸ Importar Dados</div>
     <div class="upload-zone" id="uploadZone">
@@ -676,15 +860,18 @@ input[type="file"] { display: none; }
     <div class="loading-bar" id="loadingBar"></div>
   </div>
 
+  <!-- Stats -->
   <div class="card">
     <div class="section-title">▸ Resumo da Análise</div>
     <div class="stats-grid">
-      <div class="stat-card">
+      <!-- Card Quedas (clicável) -->
+      <div class="stat-card clickable" id="statQuedas">
         <div class="stat-label">Quedas detectadas</div>
         <div class="stat-value danger" id="qtdQuedas">—</div>
         <div class="stat-icon">⚡</div>
       </div>
-      <div class="stat-card">
+      <!-- Card Clientes (clicável) -->
+      <div class="stat-card clickable" id="statClientes">
         <div class="stat-label">Clientes afetados</div>
         <div class="stat-value highlight" id="clientesAfetados">—</div>
         <div class="stat-icon">👥</div>
@@ -701,8 +888,22 @@ input[type="file"] { display: none; }
     </div>
   </div>
 
+  <!-- Results -->
   <div class="card" id="resultsCard" style="display:none">
     <div class="section-title">▸ Resultado por Região</div>
+
+    <div class="filter-wrap">
+      <div class="filter-group">
+        <label for="filterGeral">🔎 Geral (OLT / Caixa / Cliente)</label>
+        <input type="text" id="filterGeral" class="filter-input" placeholder="Ex: OLT-01, Caixa 42, Silva...">
+      </div>
+      <div class="filter-group">
+        <label for="filterCliente">👤 Específico para Clientes</label>
+        <input type="text" id="filterCliente" class="filter-input" placeholder="Nome do cliente ou endereço...">
+      </div>
+      <button class="filter-clear" id="filterClear">Limpar</button>
+    </div>
+
     <div class="results-grid">
       <div class="region-block">
         <div class="region-header">
@@ -715,10 +916,23 @@ input[type="file"] { display: none; }
       </div>
     </div>
   </div>
+
+</div>
+
+<!-- ─── MODAL ─── -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Detalhes</span>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody">
+      <!-- Conteúdo injetado via JS -->
+    </div>
+  </div>
 </div>
 
 <script>
-// (todo o JavaScript permanece exatamente igual ao original)
 // ─── Theme ───
 const THEME_KEY = "fiberDropAnalyzerTheme";
 function applyTheme(theme) {
@@ -734,7 +948,8 @@ function initTheme() {
   let saved = null;
   try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
   if (!saved) {
-    saved = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    saved = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+      ? "light" : "dark";
   }
   applyTheme(saved);
 }
@@ -782,6 +997,7 @@ function processFile(file) {
   reader.readAsArrayBuffer(file);
 }
 
+// ─── Copy ───
 function copiar(txt, btn) {
   navigator.clipboard.writeText(txt);
   const orig = btn.innerHTML;
@@ -795,8 +1011,10 @@ function copiar(txt, btn) {
   }, 1200);
 }
 
+// ─── Region detection ───
 function identificarGrupoCaixa(caixa) { return "FO"; }
 
+// ─── Causa mapping ───
 function traduzirCausa(causa) {
   if (!causa) return null;
   const c = causa.toLowerCase().trim();
@@ -806,6 +1024,7 @@ function traduzirCausa(causa) {
   return { label: causa, icon: '❓', cls: 'causa-outro' };
 }
 
+// ─── Counter animation ───
 function animateCount(el, target) {
   const dur = 600;
   const start = performance.now();
@@ -819,20 +1038,121 @@ function animateCount(el, target) {
   requestAnimationFrame(update);
 }
 
+// ─── FILTRO COM DOIS CAMPOS ───
+function setupFilter() {
+  const inputGeral = document.getElementById('filterGeral');
+  const inputCliente = document.getElementById('filterCliente');
+  const clearBtn = document.getElementById('filterClear');
+
+  function filterCards() {
+    const termGeral = inputGeral.value.toLowerCase().trim();
+    const termCliente = inputCliente.value.toLowerCase().trim();
+    const cards = document.querySelectorAll('#grupoFO .outage-card');
+    let visible = 0;
+
+    cards.forEach(card => {
+      const fullText = card.textContent.toLowerCase();
+      const clientNames = Array.from(card.querySelectorAll('.client-name'))
+        .map(el => el.textContent.toLowerCase())
+        .join(' ');
+
+      const matchGeral = !termGeral || fullText.includes(termGeral);
+      const matchCliente = !termCliente || clientNames.includes(termCliente);
+
+      const show = matchGeral && matchCliente;
+      card.classList.toggle('hidden', !show);
+      if (show) visible++;
+    });
+
+    const container = document.getElementById('grupoFO');
+    let emptyMsg = container.querySelector('.filter-empty-msg');
+    if (visible === 0 && cards.length > 0) {
+      if (!emptyMsg) {
+        emptyMsg = document.createElement('div');
+        emptyMsg.className = 'empty-state filter-empty-msg';
+        container.appendChild(emptyMsg);
+      }
+      emptyMsg.style.display = 'block';
+      let terms = [];
+      if (termGeral) terms.push(`"${termGeral}" (geral)`);
+      if (termCliente) terms.push(`"${termCliente}" (cliente)`);
+      emptyMsg.innerHTML = `<span class="empty-icon">🔍</span>Nenhum resultado para ${terms.join(' e ')}`;
+    } else {
+      if (emptyMsg) emptyMsg.style.display = 'none';
+    }
+  }
+
+  inputGeral.addEventListener('input', filterCards);
+  inputCliente.addEventListener('input', filterCards);
+  clearBtn.addEventListener('click', () => {
+    inputGeral.value = '';
+    inputCliente.value = '';
+    filterCards();
+  });
+}
+
+// ─── MODAL ───
+const modalOverlay = document.getElementById('modalOverlay');
+const modalTitle = document.getElementById('modalTitle');
+const modalBody = document.getElementById('modalBody');
+const modalClose = document.getElementById('modalClose');
+
+function abrirModal(titulo, itens) {
+  modalTitle.textContent = titulo;
+  modalBody.innerHTML = '';
+  if (!itens || itens.length === 0) {
+    modalBody.innerHTML = '<div class="empty-state">Nenhum item para exibir.</div>';
+  } else {
+    const ul = document.createElement('ul');
+    itens.forEach(item => {
+      const li = document.createElement('li');
+      if (typeof item === 'string') {
+        li.innerHTML = `<span class="cliente-item">${item}</span>`;
+      } else if (item.nome && item.contagem !== undefined) {
+        li.innerHTML = `
+          <span>${item.nome}</span>
+          <span class="count-badge">${item.contagem} queda${item.contagem > 1 ? 's' : ''}</span>
+        `;
+      }
+      ul.appendChild(li);
+    });
+    modalBody.appendChild(ul);
+  }
+  modalOverlay.classList.add('active');
+}
+
+function fecharModal() {
+  modalOverlay.classList.remove('active');
+}
+
+modalClose.addEventListener('click', fecharModal);
+modalOverlay.addEventListener('click', (e) => {
+  if (e.target === modalOverlay) fecharModal();
+});
+
+// ─── Variáveis globais para os dados dos modais ───
+let dadosQuedasPorCaixa = [];
+let dadosClientesUnicos = [];
+
+// ─── Main analysis ───
 function analisar(dados) {
   const ids = ["grupoFO"];
   ids.forEach(id => {
-    document.getElementById(id).innerHTML = '<div class="empty-state"><span class="empty-icon">✓</span>Sem ocorrências</div>';
+    document.getElementById(id).innerHTML =
+      '<div class="empty-state"><span class="empty-icon">✓</span>Sem ocorrências</div>';
   });
   ["cntFO"].forEach(id => document.getElementById(id).textContent = "0 quedas");
 
   const grupos = {};
+
   dados.forEach(l => {
     const cliente = l["Cliente"]?.trim();
     const olt     = l["Transmissor"]?.trim();
     const caixa   = l["Caixa de atendimento"]?.trim();
     let raw       = l["Última conexão final"];
+
     if (!cliente || !olt || !caixa || !raw) return;
+
     let data;
     if (typeof raw === "number") {
       const d = XLSX.SSF.parse_date_code(raw);
@@ -841,7 +1161,11 @@ function analisar(dados) {
       data = new Date(raw.replace(/\./g, ":"));
     }
     if (isNaN(data)) return;
-    const endereco = l["Endereco"] ? `${l["Endereco"]} ${l["Numero"] || ""} - ${l["Bairro"] || ""}` : "Sem endereço";
+
+    const endereco = l["Endereco"]
+      ? `${l["Endereco"]} ${l["Numero"] || ""} - ${l["Bairro"] || ""}`
+      : "Sem endereço";
+
     const chave = `${olt}|${caixa}`;
     if (!grupos[chave]) grupos[chave] = [];
     const causaRaw = l["Causa da última queda"]?.trim() || "";
@@ -851,6 +1175,7 @@ function analisar(dados) {
   const resultado = [];
   const limite = 15;
   const minimo = 2;
+
   for (const k in grupos) {
     const lista = grupos[k].sort((a, b) => a.data - b.data);
     for (let i = 0; i < lista.length; i++) {
@@ -866,22 +1191,54 @@ function analisar(dados) {
   }
 
   document.getElementById("resultsCard").style.display = resultado.length ? "block" : "none";
+
   if (!resultado.length) {
     animateCount(document.getElementById("qtdQuedas"), 0);
     animateCount(document.getElementById("clientesAfetados"), 0);
     animateCount(document.getElementById("oltAfetadas"), 0);
-    document.getElementById("grupoFO").innerHTML = '<div class="alert-banner">⚠ Nenhum padrão de queda detectado no arquivo.</div>';
+    document.getElementById("grupoFO").innerHTML =
+      '<div class="alert-banner">⚠ Nenhum padrão de queda detectado no arquivo.</div>';
     document.getElementById("resultsCard").style.display = "block";
+    dadosQuedasPorCaixa = [];
+    dadosClientesUnicos = [];
     return;
   }
 
   let totalClientes = 0;
   const olts = new Set();
   resultado.forEach(g => { totalClientes += g.clientes.length; olts.add(g.olt); });
+
   animateCount(document.getElementById("qtdQuedas"), resultado.length);
   animateCount(document.getElementById("clientesAfetados"), totalClientes);
   animateCount(document.getElementById("oltAfetadas"), olts.size);
 
+  // ── Construir listas para os modais ──
+  // 1. Quedas por caixa (agrupa por OLT + Caixa) e ordena decrescente
+  const mapaQuedas = {};
+  resultado.forEach(g => {
+    const chave = `${g.olt} - ${g.caixa}`;
+    mapaQuedas[chave] = (mapaQuedas[chave] || 0) + 1;
+  });
+  dadosQuedasPorCaixa = Object.entries(mapaQuedas)
+    .map(([nome, contagem]) => ({ nome, contagem }))
+    .sort((a, b) => b.contagem - a.contagem);
+
+  // 2. Clientes únicos (por nome)
+  const setClientes = new Set();
+  resultado.forEach(g => {
+    g.clientes.forEach(c => setClientes.add(c.cliente));
+  });
+  dadosClientesUnicos = Array.from(setClientes).sort();
+
+  // ── Adicionar eventos de clique nos cards ──
+  document.getElementById('statQuedas').addEventListener('click', () => {
+    abrirModal('📊 Quedas por Caixa (do maior para o menor)', dadosQuedasPorCaixa);
+  });
+  document.getElementById('statClientes').addEventListener('click', () => {
+    abrirModal('👥 Clientes Afetados', dadosClientesUnicos);
+  });
+
+  // ── Montar os cards de resultado ──
   const contadores = { FO: 0 };
   const htmlParts = { FO: "" };
   const maxClientes = Math.max(...resultado.map(g => g.clientes.length));
@@ -889,20 +1246,36 @@ function analisar(dados) {
   resultado.forEach((g, idx) => {
     const grupo = identificarGrupoCaixa(g.caixa);
     contadores[grupo]++;
+
     const pct = Math.min((g.clientes.length / maxClientes) * 100, 100);
     const badgeClass = g.clientes.length >= 5 ? "" : g.clientes.length >= 3 ? "low" : "ok";
     const badgeLabel = `${g.clientes.length} clientes`;
+
     let rows = "";
     g.clientes.forEach(c => {
       const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.endereco)}`;
       const safeCliente = c.cliente.replace(/'/g, "\\'");
       const safeEnd = c.endereco.replace(/'/g, "\\'");
-      rows += `<tr>
-          <td><span class="client-name">${c.cliente}</span><button class="copy-btn" onclick="copiar('${safeCliente}',this)" title="Copiar">⧉</button></td>
-          <td class="client-addr"><a href="${mapsUrl}" target="_blank">📍 ${c.endereco}</a><button class="copy-btn" onclick="copiar('${safeEnd}',this)" title="Copiar">⧉</button></td>
+      const causaInfo = traduzirCausa(c.causaRaw);
+      const causaHtml = causaInfo
+        ? `<span class="causa-tag ${causaInfo.cls}">${causaInfo.icon} ${causaInfo.label}</span>`
+        : `<span class="causa-tag causa-outro">❓ Desconhecida</span>`;
+
+      rows += `
+        <tr>
+          <td>
+            <span class="client-name">${c.cliente}</span>
+            <button class="copy-btn" onclick="copiar('${safeCliente}',this)" title="Copiar">⧉</button>
+          </td>
+          <td class="client-addr">
+            <a href="${mapsUrl}" target="_blank">📍 ${c.endereco}</a>
+            <button class="copy-btn" onclick="copiar('${safeEnd}',this)" title="Copiar">⧉</button>
+          </td>
           <td class="client-time">${c.data.toLocaleString("pt-BR")}</td>
+          <td>${causaHtml}</td>
         </tr>`;
     });
+
     const caixaSafe = g.caixa.replace(/'/g, "\'");
     htmlParts[grupo] += `
       <div class="outage-card" style="animation-delay:${idx * 60}ms">
@@ -913,9 +1286,18 @@ function analisar(dados) {
           <button class="copy-btn" onclick="copiar('${caixaSafe}',this)" title="Copiar caixa">⧉</button>
           <span class="outage-badge ${badgeClass}">${badgeLabel}</span>
         </div>
-        <div class="impact-bar-wrap"><div class="impact-bar-fill" style="width:${pct}%"></div></div>
+        <div class="impact-bar-wrap">
+          <div class="impact-bar-fill" style="width:${pct}%"></div>
+        </div>
         <table class="clients-table">
-          <thead><tr><th>Cliente</th><th>Endereço</th><th>Última conexão</th><th>Causa</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Endereço</th>
+              <th>Última conexão</th>
+              <th>Causa</th>
+            </tr>
+          </thead>
           <tbody>${rows}</tbody>
         </table>
       </div>`;
@@ -923,11 +1305,15 @@ function analisar(dados) {
 
   const destinos = { FO: "grupoFO" };
   const cntIds = { FO: "cntFO" };
+
   for (const [grupo, html] of Object.entries(htmlParts)) {
     const el = document.getElementById(destinos[grupo]);
-    el.innerHTML = html || '<div class="empty-state"><span class="empty-icon">✓</span>Sem ocorrências</div>';
-    document.getElementById(cntIds[grupo]).textContent = `${contadores[grupo]} queda${contadores[grupo] !== 1 ? "s" : ""}`;
+    el.innerHTML = html + '<div class="filter-empty-msg" style="display:none;"></div>';
+    document.getElementById(cntIds[grupo]).textContent =
+      `${contadores[grupo]} queda${contadores[grupo] !== 1 ? "s" : ""}`;
   }
+
+  setupFilter();
 }
 </script>
 </body>
