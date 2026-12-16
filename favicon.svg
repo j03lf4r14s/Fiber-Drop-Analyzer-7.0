@@ -1,20 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="fiber" x1="12" y1="50" x2="52" y2="14" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#e5323f"/>
-      <stop offset=".52" stop-color="#f59e0b"/>
-      <stop offset="1" stop-color="#8b5cf6"/>
+    <linearGradient id="metal" x1="20" y1="12" x2="44" y2="55" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#9299a6"/>
     </linearGradient>
-    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="2.2" result="blur"/>
-      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
+    <linearGradient id="red" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff4654"/><stop offset="1" stop-color="#b51629"/>
+    </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="15" fill="#0c0c0f"/>
-  <path d="M13 46 27 32 37 39 51 18" fill="none" stroke="url(#fiber)" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" filter="url(#glow)"/>
-  <circle cx="13" cy="46" r="4" fill="#e5323f"/>
-  <circle cx="27" cy="32" r="4" fill="#f59e0b"/>
-  <circle cx="37" cy="39" r="4" fill="#f59e0b"/>
-  <circle cx="51" cy="18" r="4" fill="#8b5cf6"/>
-  <path d="M47 10v5m-2.5-2.5h5" stroke="#eceef5" stroke-linecap="round" stroke-width="1.7"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#090a0e" stroke="url(#red)" stroke-width="3"/>
+  <g fill="none" stroke="#f1263a" stroke-width="2.4" stroke-linecap="round">
+    <path d="M12 19a17 17 0 0 1 0 14M7 15a24 24 0 0 1 0 22"/>
+    <path d="M52 19a17 17 0 0 0 0 14M57 15a24 24 0 0 0 0 22"/>
+  </g>
+  <g stroke="url(#metal)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <path d="M32 12 19 53h26L32 12Z"/>
+    <path d="M25 34h14M22 43h20M28 25h8M19 53l26-19M45 53 19 34M32 12v41"/>
+    <path d="M26 18h12M27 18v-4h10v4"/>
+    <path d="M23 21h-5v9h7M41 21h5v9h-7"/>
+  </g>
+  <path d="M14 55c10-7 26-7 36 0" fill="none" stroke="#f1263a" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="50" cy="53" r="2.2" fill="#fff"/>
 </svg>
