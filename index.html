@@ -747,6 +747,23 @@ input[type="file"] { display: none; }
   .filter-group { min-width: 100%; }
   .modal-box { max-width: 95%; }
 }
+
+/* ── Cadastro oficial de caixas ── */
+.boxdb-grid{display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:10px;align-items:end}
+.boxdb-search{width:100%;padding:12px 14px;border:1px solid var(--border2);border-radius:8px;background:var(--card2);color:var(--text-bright);font:12px var(--mono);outline:none}
+.boxdb-search:focus{border-color:var(--red)}
+.boxdb-upload{display:inline-flex;align-items:center;justify-content:center;padding:11px 14px;border:1px solid var(--red2);border-radius:8px;color:var(--red);background:var(--red-dim);font:600 11px var(--mono);cursor:pointer}
+.boxdb-upload input{display:none}
+.boxdb-status{font-size:11px;color:var(--text-dim);margin:10px 0;line-height:1.6}
+.boxdb-results{display:grid;gap:8px;margin-top:10px}
+.boxdb-item{padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--card2);display:grid;gap:7px}
+.boxdb-item-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.boxdb-item strong{color:var(--text-bright);font-size:12px}
+.boxdb-meta{font-size:10px;line-height:1.65;color:var(--text-dim);overflow-wrap:anywhere}
+.boxdb-actions{display:flex;gap:8px;flex-wrap:wrap}
+.boxdb-actions a,.boxdb-actions button{font:10px var(--mono);padding:7px 9px;border:1px solid var(--border2);border-radius:6px;background:transparent;color:var(--text);text-decoration:none;cursor:pointer}
+@media(max-width:768px){.boxdb-grid{grid-template-columns:1fr}.boxdb-upload{width:100%}}
+
 </style>
 </head>
 
@@ -804,6 +821,22 @@ input[type="file"] { display: none; }
         <div id="fileName" style="font-size:13px;color:var(--text-dim);margin-top:8px;word-break:break-all;">—</div>
       </div>
     </div>
+  </div>
+
+
+  <div class="card" id="boxDatabaseCard">
+    <div class="section-title">▸ Cadastro de Caixas · Busca por endereço e coordenadas</div>
+    <div class="boxdb-grid">
+      <div>
+        <label for="boxDbSearch" style="display:block;font-size:10px;color:var(--text-dim);margin-bottom:7px">Pesquisar ID, caixa, OLT, endereço, CEP, latitude ou longitude</label>
+        <input id="boxDbSearch" class="boxdb-search" type="search" placeholder="Ex: P01_S01_CX01, Jardim Brasil, -23.456906..." autocomplete="off">
+      </div>
+      <label class="boxdb-upload">⬆ Importar planilha de caixas
+        <input id="boxDbFile" type="file" accept=".xlsx,.xls,.csv">
+      </label>
+    </div>
+    <div class="boxdb-status" id="boxDbStatus" aria-live="polite">Importe o arquivo “relatorio - de caixa.xlsx” para carregar o cadastro oficial neste navegador. Depois da primeira importação, os dados ficam salvos neste dispositivo.</div>
+    <div class="boxdb-results" id="boxDbResults"></div>
   </div>
 
   <div class="card" id="mapCard" style="display:none">
@@ -1107,6 +1140,122 @@ let mapaImpacto = null;
 let camadasImpacto = [];
 const GEO_CACHE_KEY = "fiberDropGeoCacheSP_v1";
 
+const BOX_DB_KEY = "fiberDropBoxDatabase_v1";
+let cadastroCaixas = [];
+function normalizarBusca(valor) {
+  return String(valor ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9.-]+/g," ").trim();
+}
+function carregarCadastroSalvo() {
+  try {
+    const salvo = JSON.parse(localStorage.getItem(BOX_DB_KEY) || "[]");
+    if (Array.isArray(salvo)) cadastroCaixas = salvo;
+  } catch(e) { cadastroCaixas = []; }
+  atualizarStatusCadastro();
+}
+function atualizarStatusCadastro() {
+  const el=document.getElementById("boxDbStatus");
+  if(!el) return;
+  if(!cadastroCaixas.length) {
+    el.textContent="Cadastro ainda não importado. Selecione a planilha oficial para ativar a busca e as coordenadas precisas das caixas.";
+    return;
+  }
+  const comCoords=cadastroCaixas.filter(r=>Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))).length;
+  el.textContent=cadastroCaixas.length.toLocaleString("pt-BR")+" caixas carregadas · "+comCoords.toLocaleString("pt-BR")+" com latitude e longitude · dados guardados neste navegador.";
+}
+function importarCadastroCaixas(file) {
+  if(!file) return;
+  const status=document.getElementById("boxDbStatus");
+  status.textContent="Lendo planilha de cadastro...";
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try {
+      const wb=XLSX.read(e.target.result,{type:"array"});
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
+      const obrigatorios=["ID","Transmissor(OLT)","Descrição","Latitude","Longitude","Endereço"];
+      if(!rows.length || !obrigatorios.every(k=>Object.prototype.hasOwnProperty.call(rows[0],k))) {
+        throw new Error("A planilha não contém as colunas esperadas do cadastro de caixas.");
+      }
+      cadastroCaixas=rows.map(r=>({
+        id:String(r["ID"]??""),
+        status:String(r["Status"]??""),
+        olt:String(r["Transmissor(OLT)"]??""),
+        interface:String(r["Interface"]??""),
+        descricao:String(r["Descrição"]??""),
+        tecnologia:String(r["Tecnologia"]??""),
+        capacidade:String(r["Capacidade"]??""),
+        lat:r["Latitude"]===""||r["Latitude"]==null?null:Number(String(r["Latitude"]).replace(",",".")),
+        lon:r["Longitude"]===""||r["Longitude"]==null?null:Number(String(r["Longitude"]).replace(",",".")),
+        cep:String(r["CEP"]??""),
+        endereco:String(r["Endereço"]??""),
+        numero:String(r["Número"]??""),
+        bairro:String(r["Bairro"]??""),
+        cidade:String(r["Cidade"]??"")
+      }));
+      try { localStorage.setItem(BOX_DB_KEY,JSON.stringify(cadastroCaixas)); }
+      catch(err) { throw new Error("O navegador não conseguiu guardar todo o cadastro. Libere espaço ou tente outro navegador."); }
+      atualizarStatusCadastro();
+      pesquisarCadastroCaixas();
+    } catch(err) {
+      status.textContent="Não foi possível importar: "+err.message;
+    }
+  };
+  reader.onerror=()=>{status.textContent="Falha ao ler o arquivo selecionado.";};
+  reader.readAsArrayBuffer(file);
+}
+function escaparCadastro(v) {
+  return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function pesquisarCadastroCaixas() {
+  const input=document.getElementById("boxDbSearch");
+  const out=document.getElementById("boxDbResults");
+  if(!input||!out) return;
+  const termo=normalizarBusca(input.value);
+  out.innerHTML="";
+  if(!termo) return;
+  if(!cadastroCaixas.length) {
+    out.innerHTML='<div class="boxdb-status">Importe primeiro a planilha de caixas.</div>';
+    return;
+  }
+  const encontrados=cadastroCaixas.filter(r=>{
+    const hay=normalizarBusca([r.id,r.status,r.olt,r.interface,r.descricao,r.tecnologia,r.capacidade,r.lat,r.lon,r.cep,r.endereco,r.numero,r.bairro,r.cidade].join(" "));
+    return hay.includes(termo);
+  }).slice(0,30);
+  if(!encontrados.length) {
+    out.innerHTML='<div class="boxdb-status">Nenhuma caixa encontrada com esse termo.</div>';
+    return;
+  }
+  out.innerHTML=encontrados.map(r=>{
+    const coord=Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))?Number(r.lat).toFixed(6)+", "+Number(r.lon).toFixed(6):"Coordenadas não informadas";
+    const mapa=Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))?"https://www.google.com/maps?q="+encodeURIComponent(r.lat+","+r.lon):"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([r.endereco,r.cidade].filter(Boolean).join(", "));
+    return '<div class="boxdb-item"><div class="boxdb-item-head"><strong>Caixa '+escaparCadastro(r.descricao||r.id)+'</strong><span class="boxdb-meta">ID '+escaparCadastro(r.id)+' · '+escaparCadastro(r.status)+'</span></div>'+
+      '<div class="boxdb-meta"><b>OLT:</b> '+escaparCadastro(r.olt)+' · <b>Interface:</b> '+escaparCadastro(r.interface)+'<br>'+
+      '<b>Endereço:</b> '+escaparCadastro(r.endereco||"Não informado")+'<br>'+
+      '<b>Número:</b> '+escaparCadastro(r.numero||"—")+' · <b>Bairro:</b> '+escaparCadastro(r.bairro||"—")+' · <b>Cidade:</b> '+escaparCadastro(r.cidade||"—")+'<br>'+
+      '<b>CEP:</b> '+escaparCadastro(r.cep||"—")+'<br><b>Latitude / Longitude:</b> '+escaparCadastro(coord)+
+      '<br><b>Capacidade:</b> '+escaparCadastro(r.capacidade||"—")+'</div>'+
+      '<div class="boxdb-actions"><a href="'+mapa+'" target="_blank" rel="noopener">Abrir coordenada no mapa ↗</a>'+
+      '<button type="button" onclick="copiar(\''+escaparCadastro(coord).replace(/'/g,"\\'")+'\',this)">Copiar coordenadas</button></div></div>';
+  }).join("");
+  if(cadastroCaixas.filter(r=>normalizarBusca([r.id,r.status,r.olt,r.interface,r.descricao,r.endereco,r.bairro,r.cidade,r.cep,r.lat,r.lon].join(" ")).includes(termo)).length>30) {
+    out.insertAdjacentHTML("beforeend",'<div class="boxdb-status">Mostrando os primeiros 30 resultados. Refine a busca.</div>');
+  }
+}
+function localizarCadastroPorCaixa(caixa,olt) {
+  if(!cadastroCaixas.length||!caixa) return null;
+  const alvo=normalizarBusca(caixa), oltAlvo=normalizarBusca(olt);
+  let lista=cadastroCaixas.filter(r=>normalizarBusca(r.descricao)===alvo);
+  if(!lista.length) lista=cadastroCaixas.filter(r=>normalizarBusca(r.descricao).includes(alvo)||alvo.includes(normalizarBusca(r.descricao)));
+  if(!lista.length) return null;
+  return lista.find(r=>normalizarBusca(r.olt)===oltAlvo)||lista[0];
+}
+document.getElementById("boxDbFile").addEventListener("change",e=>{
+  if(e.target.files&&e.target.files[0]) importarCadastroCaixas(e.target.files[0]);
+  e.target.value="";
+});
+document.getElementById("boxDbSearch").addEventListener("input",pesquisarCadastroCaixas);
+carregarCadastroSalvo();
+
+
 
 // ─── Main analysis ───
 function analisar(dados) {
@@ -1391,6 +1540,7 @@ function desenharCamadasImpacto(pontos) {
       '<div style="min-width:230px;max-width:320px;max-height:320px;overflow-y:auto;">' +
       '<strong style="font-size:15px;">Caixa ' + escaparHtml(p.caixa) + '</strong><br>' +
       '<strong>OLT:</strong> ' + escaparHtml(p.olt) + '<br>' +
+      (p.cadastro ? '<strong>Endereço cadastrado:</strong> ' + escaparHtml(p.cadastro.endereco) + '<br><strong>Latitude:</strong> ' + escaparHtml(p.cadastro.lat) + '<br><strong>Longitude:</strong> ' + escaparHtml(p.cadastro.lon) + '<br>' : '') +
       '<strong>Clientes afetados:</strong> ' + p.total + '<br>' +
       '<strong>Raio de referência:</strong> ' + (raio >= 1000 ? (raio/1000).toLocaleString("pt-BR") + ' km' : raio + ' m') +
       '<p style="margin:8px 0 2px;"><strong>Clientes desta caixa</strong></p>' +
@@ -1454,17 +1604,18 @@ async function carregarMapaImpacto() {
     const pontos = [];
     let semLocalizacao = 0;
     dadosMapaPorCaixa.forEach(g => {
-      const coords = g.clientes
-        .map(cliente => cache[cliente.endereco])
-        .filter(coord => coord && Number.isFinite(coord.lat) && Number.isFinite(coord.lon));
-      if (!coords.length) {
-        semLocalizacao++;
+      const cadastro = localizarCadastroPorCaixa(g.caixa,g.olt);
+      if (cadastro && Number.isFinite(Number(cadastro.lat)) && Number.isFinite(Number(cadastro.lon))) {
+        pontos.push({ olt:g.olt, caixa:g.caixa, total:g.clientes.length, clientes:g.clientes,
+          lat:Number(cadastro.lat), lon:Number(cadastro.lon), cadastro });
         return;
       }
-      // Um ponto central e um raio para cada caixa, calculados pelos endereços dos clientes daquela caixa.
+      const coords = g.clientes.map(cliente => cache[cliente.endereco])
+        .filter(coord => coord && Number.isFinite(coord.lat) && Number.isFinite(coord.lon));
+      if (!coords.length) { semLocalizacao++; return; }
       const lat = coords.reduce((sum, coord) => sum + coord.lat, 0) / coords.length;
       const lon = coords.reduce((sum, coord) => sum + coord.lon, 0) / coords.length;
-      pontos.push({ olt: g.olt, caixa: g.caixa, total: g.clientes.length, clientes: g.clientes, lat, lon });
+      pontos.push({ olt:g.olt, caixa:g.caixa, total:g.clientes.length, clientes:g.clientes, lat, lon, cadastro:null });
     });
     desenharCamadasImpacto(pontos);
     status.textContent = pontos.length + " caixa(s) exibida(s), cada uma com seu próprio marcador e raio. " +
@@ -1483,14 +1634,18 @@ document.getElementById("impactRadius").addEventListener("change", () => {
   const cache = lerCacheGeografico();
   const pontos = [];
   dadosMapaPorCaixa.forEach(g => {
+    const cadastro=localizarCadastroPorCaixa(g.caixa,g.olt);
+    if(cadastro&&Number.isFinite(Number(cadastro.lat))&&Number.isFinite(Number(cadastro.lon))) {
+      pontos.push({olt:g.olt,caixa:g.caixa,total:g.clientes.length,clientes:g.clientes,
+        lat:Number(cadastro.lat),lon:Number(cadastro.lon),cadastro});
+      return;
+    }
     const coords = g.clientes.map(cliente => cache[cliente.endereco])
       .filter(coord => coord && Number.isFinite(coord.lat) && Number.isFinite(coord.lon));
     if (!coords.length) return;
-    pontos.push({
-      olt: g.olt, caixa: g.caixa, total: g.clientes.length, clientes: g.clientes,
-      lat: coords.reduce((sum, coord) => sum + coord.lat, 0) / coords.length,
-      lon: coords.reduce((sum, coord) => sum + coord.lon, 0) / coords.length
-    });
+    pontos.push({olt:g.olt,caixa:g.caixa,total:g.clientes.length,clientes:g.clientes,
+      lat:coords.reduce((sum,coord)=>sum+coord.lat,0)/coords.length,
+      lon:coords.reduce((sum,coord)=>sum+coord.lon,0)/coords.length,cadastro:null});
   });
   desenharCamadasImpacto(pontos);
 });
