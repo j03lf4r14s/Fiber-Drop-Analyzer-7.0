@@ -1365,29 +1365,42 @@ function desenharCamadasImpacto(pontos) {
   }
   camadasImpacto.forEach(camada => mapaImpacto.removeLayer(camada));
   camadasImpacto = [];
+  const raio = Number(document.getElementById("impactRadius").value) || 250;
   const bounds = [];
   pontos.forEach(p => {
-    const posicao = [p.lat, p.lon];
-    const marker = L.marker(posicao).addTo(mapaImpacto);
-    const data = p.data instanceof Date && !isNaN(p.data) ? p.data.toLocaleString("pt-BR") : "Não informada";
-    const endereco = p.endereco && p.endereco !== "Sem endereço" ? p.endereco : "Endereço não informado";
-    const causa = p.causaRaw ? escaparHtml(p.causaRaw) : "Não informada";
-    const linkEndereco = p.endereco && p.endereco !== "Sem endereço"
-      ? '<br><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.endereco) + '" target="_blank" rel="noopener">Abrir endereço no Google Maps</a>'
-      : "";
+    const centro = [p.lat, p.lon];
+    const circle = L.circle(centro, {
+      radius: raio, color: "#e5323f", weight: 2,
+      fillColor: "#e5323f", fillOpacity: .16
+    }).addTo(mapaImpacto);
+    const marker = L.marker(centro).addTo(mapaImpacto);
+    const listaClientes = (p.clientes || []).map((cliente, i) => {
+      const endereco = cliente.endereco && cliente.endereco !== "Sem endereço" ? cliente.endereco : "Endereço não informado";
+      const data = cliente.data instanceof Date && !isNaN(cliente.data) ? cliente.data.toLocaleString("pt-BR") : "Não informada";
+      const causa = cliente.causaRaw ? escaparHtml(cliente.causaRaw) : "Não informada";
+      const link = cliente.endereco && cliente.endereco !== "Sem endereço"
+        ? '<br><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(cliente.endereco) + '" target="_blank" rel="noopener">Abrir endereço</a>'
+        : "";
+      return '<div style="padding:7px 0;border-top:1px solid #ddd;">' +
+        '<strong>' + (i + 1) + '. ' + escaparHtml(cliente.cliente) + '</strong><br>' +
+        '<span>Endereço: ' + escaparHtml(endereco) + '</span><br>' +
+        '<span>Última conexão: ' + escaparHtml(data) + '</span><br>' +
+        '<span>Causa: ' + causa + '</span>' + link + '</div>';
+    }).join("");
     marker.bindPopup(
-      '<div style="min-width:220px;max-width:300px;">' +
-      '<strong>' + escaparHtml(p.cliente) + '</strong><br>' +
-      '<strong>Caixa:</strong> ' + escaparHtml(p.caixa) + '<br>' +
+      '<div style="min-width:230px;max-width:320px;max-height:320px;overflow-y:auto;">' +
+      '<strong style="font-size:15px;">Caixa ' + escaparHtml(p.caixa) + '</strong><br>' +
       '<strong>OLT:</strong> ' + escaparHtml(p.olt) + '<br>' +
-      '<strong>Endereço:</strong> ' + escaparHtml(endereco) + '<br>' +
-      '<strong>Última conexão:</strong> ' + escaparHtml(data) + '<br>' +
-      '<strong>Causa:</strong> ' + causa + linkEndereco + '</div>'
+      '<strong>Clientes afetados:</strong> ' + p.total + '<br>' +
+      '<strong>Raio de referência:</strong> ' + (raio >= 1000 ? (raio/1000).toLocaleString("pt-BR") + ' km' : raio + ' m') +
+      '<p style="margin:8px 0 2px;"><strong>Clientes desta caixa</strong></p>' +
+      (listaClientes || '<small>Sem detalhes de clientes.</small>') +
+      '<small>O círculo representa uma área de referência ao redor desta caixa.</small></div>'
     );
-    camadasImpacto.push(marker);
-    bounds.push(posicao);
+    camadasImpacto.push(circle, marker);
+    bounds.push(centro);
   });
-  if (bounds.length) mapaImpacto.fitBounds(bounds, { padding: [28, 28], maxZoom: 17 });
+  if (bounds.length) mapaImpacto.fitBounds(bounds, { padding: [28, 28], maxZoom: 16 });
   setTimeout(() => mapaImpacto.invalidateSize(), 100);
 }
 function escaparHtml(valor) {
@@ -1441,22 +1454,21 @@ async function carregarMapaImpacto() {
     const pontos = [];
     let semLocalizacao = 0;
     dadosMapaPorCaixa.forEach(g => {
-      g.clientes.forEach(cliente => {
-        const coordenada = cache[cliente.endereco];
-        if (!coordenada || !Number.isFinite(coordenada.lat) || !Number.isFinite(coordenada.lon)) {
-          semLocalizacao++;
-          return;
-        }
-        pontos.push({
-          olt: g.olt, caixa: g.caixa, cliente: cliente.cliente,
-          endereco: cliente.endereco, data: cliente.data, causaRaw: cliente.causaRaw,
-          lat: coordenada.lat, lon: coordenada.lon
-        });
-      });
+      const coords = g.clientes
+        .map(cliente => cache[cliente.endereco])
+        .filter(coord => coord && Number.isFinite(coord.lat) && Number.isFinite(coord.lon));
+      if (!coords.length) {
+        semLocalizacao++;
+        return;
+      }
+      // Um ponto central e um raio para cada caixa, calculados pelos endereços dos clientes daquela caixa.
+      const lat = coords.reduce((sum, coord) => sum + coord.lat, 0) / coords.length;
+      const lon = coords.reduce((sum, coord) => sum + coord.lon, 0) / coords.length;
+      pontos.push({ olt: g.olt, caixa: g.caixa, total: g.clientes.length, clientes: g.clientes, lat, lon });
     });
     desenharCamadasImpacto(pontos);
-    status.textContent = pontos.length + " endereço(s) de cliente marcado(s) individualmente no mapa. " +
-      semLocalizacao + " endereço(s) não localizado(s). Clique em cada marcador para ver os detalhes.";
+    status.textContent = pontos.length + " caixa(s) exibida(s), cada uma com seu próprio marcador e raio. " +
+      semLocalizacao + " caixa(s) sem endereço localizado. Clique no marcador para ver os clientes daquela caixa.";
   } catch (erro) {
     status.textContent = "Ocorreu um erro ao montar o mapa. Tente novamente.";
   } finally {
@@ -1470,15 +1482,16 @@ document.getElementById("impactRadius").addEventListener("change", () => {
   if (!mapaImpacto) return;
   const cache = lerCacheGeografico();
   const pontos = [];
-  dadosMapaPorCaixa.forEach(g => g.clientes.forEach(cliente => {
-    const coordenada = cache[cliente.endereco];
-    if (!coordenada || !Number.isFinite(coordenada.lat) || !Number.isFinite(coordenada.lon)) return;
+  dadosMapaPorCaixa.forEach(g => {
+    const coords = g.clientes.map(cliente => cache[cliente.endereco])
+      .filter(coord => coord && Number.isFinite(coord.lat) && Number.isFinite(coord.lon));
+    if (!coords.length) return;
     pontos.push({
-      olt: g.olt, caixa: g.caixa, cliente: cliente.cliente,
-      endereco: cliente.endereco, data: cliente.data, causaRaw: cliente.causaRaw,
-      lat: coordenada.lat, lon: coordenada.lon
+      olt: g.olt, caixa: g.caixa, total: g.clientes.length, clientes: g.clientes,
+      lat: coords.reduce((sum, coord) => sum + coord.lat, 0) / coords.length,
+      lon: coords.reduce((sum, coord) => sum + coord.lon, 0) / coords.length
     });
-  }));
+  });
   desenharCamadasImpacto(pontos);
 });
 </script>
