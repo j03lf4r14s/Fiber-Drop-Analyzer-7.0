@@ -1159,7 +1159,7 @@ function atualizarStatusCadastro() {
     el.textContent="Cadastro ainda não importado. Selecione a planilha oficial para ativar a busca e as coordenadas precisas das caixas.";
     return;
   }
-  const comCoords=cadastroCaixas.filter(r=>Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))).length;
+  const comCoords=cadastroCaixas.filter(r=>r.lat!==null&&r.lat!==""&&r.lon!==null&&r.lon!==""&&Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))).length;
   el.textContent=cadastroCaixas.length.toLocaleString("pt-BR")+" caixas carregadas · "+comCoords.toLocaleString("pt-BR")+" com latitude e longitude · dados guardados neste navegador.";
 }
 function importarCadastroCaixas(file) {
@@ -1225,8 +1225,8 @@ function pesquisarCadastroCaixas() {
     return;
   }
   out.innerHTML=encontrados.map(r=>{
-    const coord=Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))?Number(r.lat).toFixed(6)+", "+Number(r.lon).toFixed(6):"Coordenadas não informadas";
-    const mapa=Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))?"https://www.google.com/maps?q="+encodeURIComponent(r.lat+","+r.lon):"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([r.endereco,r.cidade].filter(Boolean).join(", "));
+    const coord=r.lat!==null&&r.lat!==""&&r.lon!==null&&r.lon!==""&&Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))?Number(r.lat).toFixed(6)+", "+Number(r.lon).toFixed(6):"Coordenadas não informadas";
+    const mapa=r.lat!==null&&r.lat!==""&&r.lon!==null&&r.lon!==""&&Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))?"https://www.google.com/maps?q="+encodeURIComponent(r.lat+","+r.lon):"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([r.endereco,r.cidade].filter(Boolean).join(", "));
     return '<div class="boxdb-item"><div class="boxdb-item-head"><strong>Caixa '+escaparCadastro(r.descricao||r.id)+'</strong><span class="boxdb-meta">ID '+escaparCadastro(r.id)+' · '+escaparCadastro(r.status)+'</span></div>'+
       '<div class="boxdb-meta"><b>OLT:</b> '+escaparCadastro(r.olt)+' · <b>Interface:</b> '+escaparCadastro(r.interface)+'<br>'+
       '<b>Endereço:</b> '+escaparCadastro(r.endereco||"Não informado")+'<br>'+
@@ -1574,9 +1574,16 @@ async function carregarMapaImpacto() {
   botao.textContent = "Localizando...";
   try {
     const cache = lerCacheGeografico();
-    const enderecos = [...new Set(dadosMapaPorCaixa.flatMap(g =>
-      g.clientes.map(c => c.endereco).filter(e => e && e !== "Sem endereço")
-    ))];
+    // Endereços de caixas presentes no cadastro oficial usam suas coordenadas exatas.
+    // Só geocodificar clientes de caixas que não tenham correspondência no cadastro.
+    const enderecos = [...new Set(dadosMapaPorCaixa
+      .filter(g => {
+        const r=localizarCadastroPorCaixa(g.caixa,g.olt);
+        return !(r && r.lat!==null && r.lat!=="" && r.lon!==null && r.lon!=="" &&
+          Number.isFinite(Number(r.lat)) && Number.isFinite(Number(r.lon)));
+      })
+      .flatMap(g => g.clientes.map(c => c.endereco).filter(e => e && e !== "Sem endereço"))
+    )];
     const faltantes = enderecos.filter(e => !cache[e]);
     let consultados = 0;
     status.textContent = `Preparando ${enderecos.length} endereço(s); ${faltantes.length} ainda precisam ser localizados.`;
@@ -1605,7 +1612,7 @@ async function carregarMapaImpacto() {
     let semLocalizacao = 0;
     dadosMapaPorCaixa.forEach(g => {
       const cadastro = localizarCadastroPorCaixa(g.caixa,g.olt);
-      if (cadastro && Number.isFinite(Number(cadastro.lat)) && Number.isFinite(Number(cadastro.lon))) {
+      if (cadastro && cadastro.lat!==null && cadastro.lat!=="" && cadastro.lon!==null && cadastro.lon!=="" && Number.isFinite(Number(cadastro.lat)) && Number.isFinite(Number(cadastro.lon))) {
         pontos.push({ olt:g.olt, caixa:g.caixa, total:g.clientes.length, clientes:g.clientes,
           lat:Number(cadastro.lat), lon:Number(cadastro.lon), cadastro });
         return;
@@ -1635,7 +1642,7 @@ document.getElementById("impactRadius").addEventListener("change", () => {
   const pontos = [];
   dadosMapaPorCaixa.forEach(g => {
     const cadastro=localizarCadastroPorCaixa(g.caixa,g.olt);
-    if(cadastro&&Number.isFinite(Number(cadastro.lat))&&Number.isFinite(Number(cadastro.lon))) {
+    if(cadastro&&cadastro.lat!==null&&cadastro.lat!==""&&cadastro.lon!==null&&cadastro.lon!==""&&Number.isFinite(Number(cadastro.lat))&&Number.isFinite(Number(cadastro.lon))) {
       pontos.push({olt:g.olt,caixa:g.caixa,total:g.clientes.length,clientes:g.clientes,
         lat:Number(cadastro.lat),lon:Number(cadastro.lon),cadastro});
       return;
