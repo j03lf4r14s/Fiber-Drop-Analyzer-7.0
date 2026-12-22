@@ -1244,9 +1244,14 @@ function localizarCadastroPorCaixa(caixa,olt) {
   if(!cadastroCaixas.length||!caixa) return null;
   const alvo=normalizarBusca(caixa), oltAlvo=normalizarBusca(olt);
   let lista=cadastroCaixas.filter(r=>normalizarBusca(r.descricao)===alvo);
-  if(!lista.length) lista=cadastroCaixas.filter(r=>normalizarBusca(r.descricao).includes(alvo)||alvo.includes(normalizarBusca(r.descricao)));
-  if(!lista.length) return null;
-  return lista.find(r=>normalizarBusca(r.olt)===oltAlvo)||lista[0];
+  if(!lista.length) lista=cadastroCaixas.filter(r=>{
+    const desc=normalizarBusca(r.descricao);
+    return desc.includes(alvo)||alvo.includes(desc);
+  });
+  const mesmaOlt=lista.filter(r=>normalizarBusca(r.olt)===oltAlvo);
+  if(mesmaOlt.length) lista=mesmaOlt;
+  // Se o código da caixa for curto e corresponder a várias caixas, não adivinhar.
+  return lista.length===1?lista[0]:null;
 }
 document.getElementById("boxDbFile").addEventListener("change",e=>{
   if(e.target.files&&e.target.files[0]) importarCadastroCaixas(e.target.files[0]);
