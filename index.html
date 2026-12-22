@@ -1374,12 +1374,28 @@ function desenharCamadasImpacto(pontos) {
       fillColor: "#e5323f", fillOpacity: .16
     }).addTo(mapaImpacto);
     const marker = L.marker(centro).addTo(mapaImpacto);
+    const listaClientes = (p.clientes || []).map((c, i) => {
+      const endereco = c.endereco && c.endereco !== "Sem endereço" ? c.endereco : "Endereço não informado";
+      const data = c.data instanceof Date && !isNaN(c.data) ? c.data.toLocaleString("pt-BR") : "Não informada";
+      const causa = c.causaRaw ? escaparHtml(c.causaRaw) : "Não informada";
+      const linkEndereco = c.endereco && c.endereco !== "Sem endereço"
+        ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.endereco) + '" target="_blank" rel="noopener">Ver endereço</a>'
+        : "";
+      return '<div style="padding:8px 0;border-top:1px solid #ddd;">' +
+        '<strong>' + (i + 1) + '. ' + escaparHtml(c.cliente) + '</strong><br>' +
+        '<span>Endereço: ' + escaparHtml(endereco) + '</span><br>' +
+        '<span>Última conexão: ' + escaparHtml(data) + '</span><br>' +
+        '<span>Causa: ' + causa + '</span><br>' + linkEndereco + '</div>';
+    }).join("");
     marker.bindPopup(
-      '<strong>' + escaparHtml(p.caixa) + '</strong><br>' +
-      'OLT: ' + escaparHtml(p.olt) + '<br>' +
-      'Clientes afetados: ' + p.total + '<br>' +
-      'Raio exibido: ' + (raio >= 1000 ? (raio/1000).toLocaleString("pt-BR") + ' km' : raio + ' m') +
-      '<br><small>Centro aproximado pelos endereços localizados.</small>'
+      '<div style="min-width:230px;max-width:310px;max-height:300px;overflow-y:auto;">' +
+      '<strong style="font-size:15px;">Caixa ' + escaparHtml(p.caixa) + '</strong><br>' +
+      '<span>OLT: ' + escaparHtml(p.olt) + '</span><br>' +
+      '<strong>Clientes afetados: ' + p.total + '</strong><br>' +
+      '<span>Raio exibido: ' + (raio >= 1000 ? (raio/1000).toLocaleString("pt-BR") + ' km' : raio + ' m') + '</span>' +
+      '<p style="margin:8px 0 2px;"><strong>Detalhamento dos clientes</strong></p>' +
+      (listaClientes || '<small>Não há detalhes disponíveis.</small>') +
+      '<small>Centro aproximado pelos endereços localizados.</small></div>'
     );
     camadasImpacto.push(circle, marker);
     bounds.push(centro);
@@ -1442,7 +1458,7 @@ async function carregarMapaImpacto() {
       if (!coords.length) { semLocalizacao++; return; }
       const lat = coords.reduce((sum, p) => sum + p.lat, 0) / coords.length;
       const lon = coords.reduce((sum, p) => sum + p.lon, 0) / coords.length;
-      pontos.push({ olt: g.olt, caixa: g.caixa, total: g.clientes.length, lat, lon });
+      pontos.push({ olt: g.olt, caixa: g.caixa, total: g.clientes.length, lat, lon, clientes: g.clientes });
     });
     desenharCamadasImpacto(pontos);
     status.textContent = `${pontos.length} caixa(s) posicionada(s) no mapa. ${semLocalizacao} sem endereço localizado. O círculo é uma referência visual, não uma medição técnica do alcance da falha.`;
@@ -1463,7 +1479,7 @@ document.getElementById("impactRadius").addEventListener("change", () => {
     const coords = g.clientes.map(c => cache[c.endereco]).filter(v => v && Number.isFinite(v.lat) && Number.isFinite(v.lon));
     if (!coords.length) return;
     pontos.push({
-      olt: g.olt, caixa: g.caixa, total: g.clientes.length,
+      olt: g.olt, caixa: g.caixa, total: g.clientes.length, clientes: g.clientes,
       lat: coords.reduce((sum,p) => sum + p.lat, 0) / coords.length,
       lon: coords.reduce((sum,p) => sum + p.lon, 0) / coords.length
     });
