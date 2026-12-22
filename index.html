@@ -1365,42 +1365,29 @@ function desenharCamadasImpacto(pontos) {
   }
   camadasImpacto.forEach(camada => mapaImpacto.removeLayer(camada));
   camadasImpacto = [];
-  const raio = Number(document.getElementById("impactRadius").value) || 250;
   const bounds = [];
   pontos.forEach(p => {
-    const centro = [p.lat, p.lon];
-    const circle = L.circle(centro, {
-      radius: raio, color: "#e5323f", weight: 2,
-      fillColor: "#e5323f", fillOpacity: .16
-    }).addTo(mapaImpacto);
-    const marker = L.marker(centro).addTo(mapaImpacto);
-    const listaClientes = (p.clientes || []).map((c, i) => {
-      const endereco = c.endereco && c.endereco !== "Sem endereço" ? c.endereco : "Endereço não informado";
-      const data = c.data instanceof Date && !isNaN(c.data) ? c.data.toLocaleString("pt-BR") : "Não informada";
-      const causa = c.causaRaw ? escaparHtml(c.causaRaw) : "Não informada";
-      const linkEndereco = c.endereco && c.endereco !== "Sem endereço"
-        ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.endereco) + '" target="_blank" rel="noopener">Ver endereço</a>'
-        : "";
-      return '<div style="padding:8px 0;border-top:1px solid #ddd;">' +
-        '<strong>' + (i + 1) + '. ' + escaparHtml(c.cliente) + '</strong><br>' +
-        '<span>Endereço: ' + escaparHtml(endereco) + '</span><br>' +
-        '<span>Última conexão: ' + escaparHtml(data) + '</span><br>' +
-        '<span>Causa: ' + causa + '</span><br>' + linkEndereco + '</div>';
-    }).join("");
+    const posicao = [p.lat, p.lon];
+    const marker = L.marker(posicao).addTo(mapaImpacto);
+    const data = p.data instanceof Date && !isNaN(p.data) ? p.data.toLocaleString("pt-BR") : "Não informada";
+    const endereco = p.endereco && p.endereco !== "Sem endereço" ? p.endereco : "Endereço não informado";
+    const causa = p.causaRaw ? escaparHtml(p.causaRaw) : "Não informada";
+    const linkEndereco = p.endereco && p.endereco !== "Sem endereço"
+      ? '<br><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.endereco) + '" target="_blank" rel="noopener">Abrir endereço no Google Maps</a>'
+      : "";
     marker.bindPopup(
-      '<div style="min-width:230px;max-width:310px;max-height:300px;overflow-y:auto;">' +
-      '<strong style="font-size:15px;">Caixa ' + escaparHtml(p.caixa) + '</strong><br>' +
-      '<span>OLT: ' + escaparHtml(p.olt) + '</span><br>' +
-      '<strong>Clientes afetados: ' + p.total + '</strong><br>' +
-      '<span>Raio exibido: ' + (raio >= 1000 ? (raio/1000).toLocaleString("pt-BR") + ' km' : raio + ' m') + '</span>' +
-      '<p style="margin:8px 0 2px;"><strong>Detalhamento dos clientes</strong></p>' +
-      (listaClientes || '<small>Não há detalhes disponíveis.</small>') +
-      '<small>Centro aproximado pelos endereços localizados.</small></div>'
+      '<div style="min-width:220px;max-width:300px;">' +
+      '<strong>' + escaparHtml(p.cliente) + '</strong><br>' +
+      '<strong>Caixa:</strong> ' + escaparHtml(p.caixa) + '<br>' +
+      '<strong>OLT:</strong> ' + escaparHtml(p.olt) + '<br>' +
+      '<strong>Endereço:</strong> ' + escaparHtml(endereco) + '<br>' +
+      '<strong>Última conexão:</strong> ' + escaparHtml(data) + '<br>' +
+      '<strong>Causa:</strong> ' + causa + linkEndereco + '</div>'
     );
-    camadasImpacto.push(circle, marker);
-    bounds.push(centro);
+    camadasImpacto.push(marker);
+    bounds.push(posicao);
   });
-  if (bounds.length) mapaImpacto.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
+  if (bounds.length) mapaImpacto.fitBounds(bounds, { padding: [28, 28], maxZoom: 17 });
   setTimeout(() => mapaImpacto.invalidateSize(), 100);
 }
 function escaparHtml(valor) {
@@ -1454,14 +1441,22 @@ async function carregarMapaImpacto() {
     const pontos = [];
     let semLocalizacao = 0;
     dadosMapaPorCaixa.forEach(g => {
-      const coords = g.clientes.map(c => cache[c.endereco]).filter(v => v && Number.isFinite(v.lat) && Number.isFinite(v.lon));
-      if (!coords.length) { semLocalizacao++; return; }
-      const lat = coords.reduce((sum, p) => sum + p.lat, 0) / coords.length;
-      const lon = coords.reduce((sum, p) => sum + p.lon, 0) / coords.length;
-      pontos.push({ olt: g.olt, caixa: g.caixa, total: g.clientes.length, lat, lon, clientes: g.clientes });
+      g.clientes.forEach(cliente => {
+        const coordenada = cache[cliente.endereco];
+        if (!coordenada || !Number.isFinite(coordenada.lat) || !Number.isFinite(coordenada.lon)) {
+          semLocalizacao++;
+          return;
+        }
+        pontos.push({
+          olt: g.olt, caixa: g.caixa, cliente: cliente.cliente,
+          endereco: cliente.endereco, data: cliente.data, causaRaw: cliente.causaRaw,
+          lat: coordenada.lat, lon: coordenada.lon
+        });
+      });
     });
     desenharCamadasImpacto(pontos);
-    status.textContent = `${pontos.length} caixa(s) posicionada(s) no mapa. ${semLocalizacao} sem endereço localizado. O círculo é uma referência visual, não uma medição técnica do alcance da falha.`;
+    status.textContent = pontos.length + " endereço(s) de cliente marcado(s) individualmente no mapa. " +
+      semLocalizacao + " endereço(s) não localizado(s). Clique em cada marcador para ver os detalhes.";
   } catch (erro) {
     status.textContent = "Ocorreu um erro ao montar o mapa. Tente novamente.";
   } finally {
@@ -1475,15 +1470,15 @@ document.getElementById("impactRadius").addEventListener("change", () => {
   if (!mapaImpacto) return;
   const cache = lerCacheGeografico();
   const pontos = [];
-  dadosMapaPorCaixa.forEach(g => {
-    const coords = g.clientes.map(c => cache[c.endereco]).filter(v => v && Number.isFinite(v.lat) && Number.isFinite(v.lon));
-    if (!coords.length) return;
+  dadosMapaPorCaixa.forEach(g => g.clientes.forEach(cliente => {
+    const coordenada = cache[cliente.endereco];
+    if (!coordenada || !Number.isFinite(coordenada.lat) || !Number.isFinite(coordenada.lon)) return;
     pontos.push({
-      olt: g.olt, caixa: g.caixa, total: g.clientes.length, clientes: g.clientes,
-      lat: coords.reduce((sum,p) => sum + p.lat, 0) / coords.length,
-      lon: coords.reduce((sum,p) => sum + p.lon, 0) / coords.length
+      olt: g.olt, caixa: g.caixa, cliente: cliente.cliente,
+      endereco: cliente.endereco, data: cliente.data, causaRaw: cliente.causaRaw,
+      lat: coordenada.lat, lon: coordenada.lon
     });
-  });
+  }));
   desenharCamadasImpacto(pontos);
 });
 </script>
