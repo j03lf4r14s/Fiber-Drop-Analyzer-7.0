@@ -7,6 +7,8 @@
 <link rel="apple-touch-icon" href="./favicon.svg?v=2">
 <title>Fiber Network Drop Analyzer</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
 <style>
@@ -724,6 +726,20 @@ input[type="file"] { display: none; }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
 
+
+/* ─── Mapa de áreas afetadas ─── */
+.map-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:14px}
+.map-toolbar label{font-size:11px;color:var(--text-dim);letter-spacing:.05em}
+.map-toolbar select,.map-action{background:var(--card2);border:1px solid var(--border2);border-radius:7px;color:var(--text-bright);padding:9px 12px;font:11px var(--mono)}
+.map-action{cursor:pointer;background:var(--red-dim);border-color:var(--red2);color:var(--red);font-weight:600}
+.map-action:disabled{opacity:.55;cursor:wait}
+.map-note,.map-status{font-size:11px;color:var(--text-dim);line-height:1.6;margin:8px 0}
+#impactMap{height:480px;width:100%;border:1px solid var(--border2);border-radius:10px;overflow:hidden;background:#e8edf2;z-index:1}
+.map-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:10px;color:var(--text-dim)}
+.map-legend span{display:inline-flex;align-items:center;gap:6px}
+.map-dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:#e5323f}
+@media(max-width:768px){#impactMap{height:390px}.map-toolbar>*{max-width:100%}}
+
 @media (max-width: 768px) {
   .container { padding: 14px; }
   header { padding: 0 18px; }
@@ -788,6 +804,25 @@ input[type="file"] { display: none; }
         <div id="fileName" style="font-size:13px;color:var(--text-dim);margin-top:8px;word-break:break-all;">—</div>
       </div>
     </div>
+  </div>
+
+  <div class="card" id="mapCard" style="display:none">
+    <div class="section-title">▸ Mapa de Áreas Afetadas</div>
+    <div class="map-toolbar">
+      <label for="impactRadius">Raio de impacto</label>
+      <select id="impactRadius">
+        <option value="100">100 metros</option>
+        <option value="250" selected>250 metros</option>
+        <option value="500">500 metros</option>
+        <option value="1000">1 quilômetro</option>
+        <option value="2000">2 quilômetros</option>
+      </select>
+      <button class="map-action" id="loadImpactMap" type="button">Localizar endereços no mapa</button>
+    </div>
+    <p class="map-note">O mapa calcula um ponto aproximado por caixa a partir dos endereços dos clientes afetados. Para localizar os endereços, a consulta será enviada ao serviço público OpenStreetMap/Nominatim. Os resultados ficam em cache neste navegador.</p>
+    <div class="map-status" id="mapStatus" aria-live="polite">Importe uma planilha para visualizar as regiões afetadas.</div>
+    <div id="impactMap" role="application" aria-label="Mapa das caixas com ocorrências e seus raios de impacto"></div>
+    <div class="map-legend"><span><i class="map-dot"></i> Caixa com ocorrência</span><span>◯ Círculo = raio configurado de impacto</span></div>
   </div>
 
   <div class="card" id="resultsCard" style="display:none">
@@ -1067,6 +1102,11 @@ modalOverlay.addEventListener('click', (e) => {
 
 let dadosQuedasPorCaixa = [];
 let dadosClientesPorCaixa = [];
+let dadosMapaPorCaixa = [];
+let mapaImpacto = null;
+let camadasImpacto = [];
+const GEO_CACHE_KEY = "fiberDropGeoCacheSP_v1";
+
 
 // ─── Main analysis ───
 function analisar(dados) {
@@ -1135,6 +1175,8 @@ function analisar(dados) {
     document.getElementById("resultsCard").style.display = "block";
     dadosQuedasPorCaixa = [];
     dadosClientesPorCaixa = [];
+    dadosMapaPorCaixa = [];
+    document.getElementById("mapCard").style.display = "none";
     return;
   }
 
@@ -1145,6 +1187,10 @@ function analisar(dados) {
   animateCount(document.getElementById("qtdQuedas"), resultado.length);
   animateCount(document.getElementById("clientesAfetados"), totalClientes);
   animateCount(document.getElementById("oltAfetadas"), olts.size);
+
+  dadosMapaPorCaixa = resultado.map(g => ({ olt: g.olt, caixa: g.caixa, clientes: g.clientes }));
+  document.getElementById("mapCard").style.display = "block";
+  document.getElementById("mapStatus").textContent = `Pronto para localizar ${dadosMapaPorCaixa.length} caixa(s) com ocorrência.`;
 
   // ── Construir listas para os modais ──
   // 1. Quedas por caixa: agrupadas por código "P" (poste/PON), ordenadas numericamente
@@ -1288,8 +1334,142 @@ function analisar(dados) {
       `${contadores[grupo]} queda${contadores[grupo] !== 1 ? "s" : ""}`;
   }
 
+
   setupFilter();
 }
+
+// ─── Mapa geográfico das caixas afetadas ───
+function lerCacheGeografico() {
+  try { return JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || "{}"); }
+  catch (e) { return {}; }
+}
+function salvarCacheGeografico(cache) {
+  try { localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+}
+function esperar(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+function iniciarMapaImpacto() {
+  if (mapaImpacto || !window.L) return !!mapaImpacto;
+  mapaImpacto = L.map("impactMap").setView([-23.5505, -46.6333], 10);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+  }).addTo(mapaImpacto);
+  return true;
+}
+
+function desenharCamadasImpacto(pontos) {
+  if (!iniciarMapaImpacto()) {
+    document.getElementById("mapStatus").textContent = "Não foi possível carregar o mapa. Verifique sua conexão.";
+    return;
+  }
+  camadasImpacto.forEach(camada => mapaImpacto.removeLayer(camada));
+  camadasImpacto = [];
+  const raio = Number(document.getElementById("impactRadius").value) || 250;
+  const bounds = [];
+  pontos.forEach(p => {
+    const centro = [p.lat, p.lon];
+    const circle = L.circle(centro, {
+      radius: raio, color: "#e5323f", weight: 2,
+      fillColor: "#e5323f", fillOpacity: .16
+    }).addTo(mapaImpacto);
+    const marker = L.marker(centro).addTo(mapaImpacto);
+    marker.bindPopup(
+      '<strong>' + escaparHtml(p.caixa) + '</strong><br>' +
+      'OLT: ' + escaparHtml(p.olt) + '<br>' +
+      'Clientes afetados: ' + p.total + '<br>' +
+      'Raio exibido: ' + (raio >= 1000 ? (raio/1000).toLocaleString("pt-BR") + ' km' : raio + ' m') +
+      '<br><small>Centro aproximado pelos endereços localizados.</small>'
+    );
+    camadasImpacto.push(circle, marker);
+    bounds.push(centro);
+  });
+  if (bounds.length) mapaImpacto.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
+  setTimeout(() => mapaImpacto.invalidateSize(), 100);
+}
+function escaparHtml(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+async function carregarMapaImpacto() {
+  const botao = document.getElementById("loadImpactMap");
+  const status = document.getElementById("mapStatus");
+  if (!dadosMapaPorCaixa.length) {
+    status.textContent = "Nenhuma caixa com ocorrência disponível para mapear.";
+    return;
+  }
+  if (!iniciarMapaImpacto()) {
+    status.textContent = "O mapa não carregou. Verifique a conexão e tente novamente.";
+    return;
+  }
+  botao.disabled = true;
+  botao.textContent = "Localizando...";
+  try {
+    const cache = lerCacheGeografico();
+    const enderecos = [...new Set(dadosMapaPorCaixa.flatMap(g =>
+      g.clientes.map(c => c.endereco).filter(e => e && e !== "Sem endereço")
+    ))];
+    const faltantes = enderecos.filter(e => !cache[e]);
+    let consultados = 0;
+    status.textContent = `Preparando ${enderecos.length} endereço(s); ${faltantes.length} ainda precisam ser localizados.`;
+
+    // Nominatim é consultado sequencialmente, respeitando o intervalo mínimo de 1 s.
+    for (const endereco of faltantes) {
+      const query = endereco + ", São Paulo, SP, Brasil";
+      try {
+        const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q=" + encodeURIComponent(query);
+        const response = await fetch(url, { headers: { "Accept": "application/json" } });
+        if (!response.ok) throw new Error("Falha na consulta geográfica");
+        const encontrados = await response.json();
+        cache[endereco] = encontrados.length
+          ? { lat: Number(encontrados[0].lat), lon: Number(encontrados[0].lon) }
+          : null;
+      } catch (erro) {
+        cache[endereco] = null;
+      }
+      consultados++;
+      salvarCacheGeografico(cache);
+      status.textContent = `Localizando endereços: ${consultados}/${faltantes.length} novos. Aguarde...`;
+      if (consultados < faltantes.length) await esperar(1100);
+    }
+
+    const pontos = [];
+    let semLocalizacao = 0;
+    dadosMapaPorCaixa.forEach(g => {
+      const coords = g.clientes.map(c => cache[c.endereco]).filter(v => v && Number.isFinite(v.lat) && Number.isFinite(v.lon));
+      if (!coords.length) { semLocalizacao++; return; }
+      const lat = coords.reduce((sum, p) => sum + p.lat, 0) / coords.length;
+      const lon = coords.reduce((sum, p) => sum + p.lon, 0) / coords.length;
+      pontos.push({ olt: g.olt, caixa: g.caixa, total: g.clientes.length, lat, lon });
+    });
+    desenharCamadasImpacto(pontos);
+    status.textContent = `${pontos.length} caixa(s) posicionada(s) no mapa. ${semLocalizacao} sem endereço localizado. O círculo é uma referência visual, não uma medição técnica do alcance da falha.`;
+  } catch (erro) {
+    status.textContent = "Ocorreu um erro ao montar o mapa. Tente novamente.";
+  } finally {
+    botao.disabled = false;
+    botao.textContent = "Atualizar localização no mapa";
+  }
+}
+
+document.getElementById("loadImpactMap").addEventListener("click", carregarMapaImpacto);
+document.getElementById("impactRadius").addEventListener("change", () => {
+  if (!mapaImpacto) return;
+  const cache = lerCacheGeografico();
+  const pontos = [];
+  dadosMapaPorCaixa.forEach(g => {
+    const coords = g.clientes.map(c => cache[c.endereco]).filter(v => v && Number.isFinite(v.lat) && Number.isFinite(v.lon));
+    if (!coords.length) return;
+    pontos.push({
+      olt: g.olt, caixa: g.caixa, total: g.clientes.length,
+      lat: coords.reduce((sum,p) => sum + p.lat, 0) / coords.length,
+      lon: coords.reduce((sum,p) => sum + p.lon, 0) / coords.length
+    });
+  });
+  desenharCamadasImpacto(pontos);
+});
 </script>
 </body>
 </html>
