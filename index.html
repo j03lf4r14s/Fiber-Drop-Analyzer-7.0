@@ -1143,7 +1143,7 @@ const GEO_CACHE_KEY = "fiberDropGeoCacheSP_v1";
 const BOX_DB_KEY = "fiberDropBoxDatabase_v1";
 let cadastroCaixas = [];
 function normalizarBusca(valor) {
-  return String(valor ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9.-]+/g," ").trim();
+  return String(valor ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9.-]+/g," ").trim();
 }
 function carregarCadastroSalvo() {
   try {
